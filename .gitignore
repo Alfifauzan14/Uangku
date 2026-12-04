@@ -8,6 +8,8 @@ web-build/
 expo-env.d.ts
 
 # Native & Build Artifacts
+android/
+ios/
 *.apk
 *.aab
 *.ipa
@@ -34,6 +36,8 @@ AGENTS.md
 .agents/
 
 # Playwright & Test Outputs
+tests/
+playwright.config.ts
 test-results/
 playwright-report/
 blob-report/
