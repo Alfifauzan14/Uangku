@@ -15,7 +15,8 @@ ios/
 *.ipa
 *.orig.*
 
-# Secrets, Keys & Credentials
+# Secrets, Keys, Backups & Credentials
+backup-penting/
 .env
 .env.*
 *.jks

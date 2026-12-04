@@ -16,6 +16,7 @@
     },
     "android": {
       "package": "com.uangku.app",
+      "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/uangku-icon.png",
         "backgroundColor": "#121413"
