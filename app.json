@@ -4,7 +4,7 @@
     "slug": "uangku",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/uangku-icon.webp",
+    "icon": "./assets/images/uangku-icon.png",
     "scheme": "uangku",
     "userInterfaceStyle": "automatic",
     "ios": {
@@ -17,7 +17,7 @@
     "android": {
       "package": "com.uangku.app",
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/uangku-icon.webp",
+        "foregroundImage": "./assets/images/uangku-icon.png",
         "backgroundColor": "#121413"
       },
       "permissions": [
@@ -28,7 +28,7 @@
     "web": {
       "bundler": "metro",
       "output": "single",
-      "favicon": "./assets/images/uangku-favicon.webp"
+      "favicon": "./assets/images/uangku-favicon.png"
     },
     "plugins": [
       "expo-router",
@@ -37,7 +37,7 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/images/uangku-splash.webp",
+          "image": "./assets/images/uangku-splash.png",
           "imageWidth": 180,
           "resizeMode": "contain",
           "backgroundColor": "#121413"
