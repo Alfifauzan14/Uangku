@@ -1,0 +1,44 @@
+# Dependencies
+node_modules/
+
+# Expo & Build Cache
+.expo/
+dist/
+web-build/
+expo-env.d.ts
+
+# Native & Build Artifacts
+*.apk
+*.aab
+*.ipa
+*.orig.*
+
+# Secrets, Keys & Credentials
+.env
+.env.*
+*.jks
+*.keystore
+*.p8
+*.p12
+*.key
+*.pem
+*.mobileprovision
+google-services.json
+GoogleService-Info.plist
+*credentials*.json
+*.secret*
+
+# Internal Docs & Local AI Config
+docs/
+AGENTS.md
+.agents/
+
+# Playwright & Test Outputs
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# OS Files
+.DS_Store
+Thumbs.db

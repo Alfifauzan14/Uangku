@@ -1,0 +1,55 @@
+{
+  "expo": {
+    "name": "Uangku",
+    "slug": "uangku",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/uangku-icon.webp",
+    "scheme": "uangku",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.uangku.app",
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Gunakan Face ID untuk membuka kunci Uangku dengan cepat."
+      }
+    },
+    "android": {
+      "package": "com.uangku.app",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/uangku-icon.webp",
+        "backgroundColor": "#121413"
+      },
+      "permissions": [
+        "USE_BIOMETRIC",
+        "USE_FINGERPRINT"
+      ]
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/images/uangku-favicon.webp"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/uangku-splash.webp",
+          "imageWidth": 180,
+          "resizeMode": "contain",
+          "backgroundColor": "#121413"
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Gunakan Face ID untuk membuka kunci Uangku dengan cepat."
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
