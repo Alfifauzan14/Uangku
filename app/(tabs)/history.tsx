@@ -357,13 +357,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   filterRow: {
+    width: '100%',
+    minWidth: 0,
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.space2,
   },
   typeDropdown: {
-    width: 150,
+    width: 152,
+    maxWidth: '100%',
     flexShrink: 0,
   },
   categoryScrollWrap: {

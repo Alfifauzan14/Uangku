@@ -87,7 +87,7 @@ export function DropdownField({
       ]}
     >
       {label ? (
-        <Text style={[typography.smallMedium, { color: colors.text }]}>
+        <Text style={[typography.smallMedium, styles.fieldLabel, { color: colors.text }]}>
           {label}
         </Text>
       ) : null}
@@ -108,9 +108,12 @@ export function DropdownField({
           },
         ]}
       >
-        {triggerLeading}
+        {triggerLeading ? (
+          <View style={styles.leadingWrap}>{triggerLeading}</View>
+        ) : null}
         <Text
           numberOfLines={1}
+          ellipsizeMode="tail"
           style={[
             typography.bodyMedium,
             styles.value,
@@ -123,6 +126,7 @@ export function DropdownField({
           name={open ? 'chevron-up' : 'chevron-down'}
           size={18}
           color={open ? colors.accent : colors.muted}
+          style={styles.chevron}
         />
       </Pressable>
 
@@ -145,7 +149,17 @@ export function DropdownField({
             nestedScrollEnabled
             showsVerticalScrollIndicator={false}
           >
-            {isGrid
+            {options.length === 0 ? (
+              <Text
+                style={[
+                  typography.small,
+                  styles.emptyText,
+                  { color: colors.muted },
+                ]}
+              >
+                Belum ada pilihan tersedia.
+              </Text>
+            ) : isGrid
               ? rows.map((row, rowIndex) => (
                   <View key={`row-${rowIndex}`} style={styles.optionGridRow}>
                     {row.map((option) => {
@@ -187,6 +201,7 @@ export function DropdownField({
                             ) : null)}
                           {isSelected ? (
                             <View
+                              pointerEvents="none"
                               style={[
                                 styles.gridCheck,
                                 { backgroundColor: colors.accent },
@@ -240,9 +255,12 @@ export function DropdownField({
                         },
                       ]}
                     >
-                      {option.leading}
+                      {option.leading ? (
+                        <View style={styles.leadingWrap}>{option.leading}</View>
+                      ) : null}
                       <Text
-                        numberOfLines={1}
+                        numberOfLines={2}
+                        ellipsizeMode="tail"
                         style={[
                           typography.bodyMedium,
                           styles.optionLabel,
@@ -257,7 +275,12 @@ export function DropdownField({
                         {option.label}
                       </Text>
                       {isSelected ? (
-                        <Feather name="check" size={18} color={colors.accent} />
+                        <Feather
+                          name="check"
+                          size={18}
+                          color={colors.accent}
+                          style={styles.chevron}
+                        />
                       ) : null}
                     </Pressable>
                   );
@@ -271,33 +294,62 @@ export function DropdownField({
 
 const styles = StyleSheet.create({
   wrapper: {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
     gap: spacing.space2,
   },
   wrapperExpanded: {
+    width: '100%',
+    maxWidth: '100%',
     flexBasis: '100%',
     flexGrow: 1,
     flexShrink: 1,
     minWidth: 0,
   },
+  fieldLabel: {
+    flexShrink: 1,
+  },
   trigger: {
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: spacing.space2,
+    gap: spacing.space3,
     minHeight: metrics.minTouchTarget,
     borderWidth: 1,
     borderRadius: radii.control,
     paddingHorizontal: spacing.space4,
     paddingVertical: spacing.space2,
   },
+  leadingWrap: {
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   value: {
     flex: 1,
+    flexShrink: 1,
     minWidth: 0,
   },
+  chevron: {
+    flexShrink: 0,
+  },
   panel: {
+    width: '100%',
+    maxWidth: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
     borderWidth: 1,
     borderRadius: radii.control,
     padding: spacing.space2,
+  },
+  emptyText: {
+    textAlign: 'center',
+    paddingVertical: spacing.space3,
+    paddingHorizontal: spacing.space2,
   },
   optionListContent: {
     gap: spacing.space2,
@@ -306,19 +358,23 @@ const styles = StyleSheet.create({
     gap: spacing.space2,
   },
   optionGridRow: {
+    width: '100%',
+    minWidth: 0,
     flexDirection: 'row',
     gap: spacing.space2,
   },
   gridOption: {
     flex: 1,
-    aspectRatio: 1,
-    maxHeight: 56,
+    minWidth: 0,
+    height: 52,
+    overflow: 'hidden',
     borderRadius: radii.control,
     alignItems: 'center',
     justifyContent: 'center',
   },
   gridFiller: {
     flex: 1,
+    minWidth: 0,
   },
   gridCheck: {
     position: 'absolute',
@@ -331,10 +387,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   optionRow: {
+    width: '100%',
+    minWidth: 0,
+    overflow: 'hidden',
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.space3,
-    minHeight: 48,
+    minHeight: metrics.minTouchTarget,
     borderWidth: 1,
     borderRadius: radii.control,
     paddingHorizontal: spacing.space3,
@@ -342,6 +401,7 @@ const styles = StyleSheet.create({
   },
   optionLabel: {
     flex: 1,
+    flexShrink: 1,
     minWidth: 0,
   },
 });

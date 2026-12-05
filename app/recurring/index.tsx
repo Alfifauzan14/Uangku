@@ -1322,11 +1322,14 @@ const styles = StyleSheet.create({
     gap: spacing.space2,
   },
   dropdownRow: {
-    flexDirection: 'row',
-    gap: spacing.space3,
+    width: '100%',
+    minWidth: 0,
+    flexDirection: 'column',
+    gap: spacing.space4,
   },
   dropdownCol: {
-    flex: 1,
+    width: '100%',
+    minWidth: 0,
   },
   textInput: {
     borderWidth: 1,
