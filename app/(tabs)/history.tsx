@@ -184,69 +184,65 @@ export default function HistoryScreen() {
           ) : null}
         </View>
 
-        <View style={styles.filterRow}>
-          <DropdownField
-            testID="history-type-dropdown"
-            valueLabel={
-              TYPE_OPTIONS.find((option) => option.key === selectedType)
-                ?.label ?? 'Semua tipe'
-            }
-            selectedKey={selectedType}
-            options={TYPE_OPTIONS}
-            modalTitle="Filter tipe transaksi"
-            onSelect={(key) => handleTypeSelect(key as FilterType)}
-            style={styles.typeDropdown}
-            expandWhenOpen
-          />
+        <DropdownField
+          testID="history-type-dropdown"
+          valueLabel={
+            TYPE_OPTIONS.find((option) => option.key === selectedType)
+              ?.label ?? 'Semua tipe'
+          }
+          selectedKey={selectedType}
+          options={TYPE_OPTIONS}
+          modalTitle="Filter tipe transaksi"
+          onSelect={(key) => handleTypeSelect(key as FilterType)}
+        />
 
-          {filteredCategories.length > 0 ? (
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.categoryScroll}
-              style={styles.categoryScrollWrap}
-            >
-              {filteredCategories.map((c) => {
-                const isSelected = selectedCategoryId === c.id;
-                return (
-                  <Pressable
-                    key={c.id}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: isSelected }}
-                    testID={`filter-cat-${c.id}`}
-                    onPress={() =>
-                      setSelectedCategoryId((prev) =>
-                        prev === c.id ? null : c.id
-                      )
-                    }
+        {filteredCategories.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.categoryScroll}
+            style={styles.categoryScrollWrap}
+          >
+            {filteredCategories.map((c) => {
+              const isSelected = selectedCategoryId === c.id;
+              return (
+                <Pressable
+                  key={c.id}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: isSelected }}
+                  testID={`filter-cat-${c.id}`}
+                  onPress={() =>
+                    setSelectedCategoryId((prev) =>
+                      prev === c.id ? null : c.id
+                    )
+                  }
+                  style={[
+                    styles.catChip,
+                    {
+                      backgroundColor: isSelected
+                        ? colors.primary
+                        : colors.surface,
+                      borderColor: isSelected ? colors.primary : colors.border,
+                    },
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
                     style={[
-                      styles.catChip,
+                      typography.smallMedium,
                       {
-                        backgroundColor: isSelected
-                          ? colors.primary
-                          : colors.surface,
-                        borderColor: isSelected ? colors.primary : colors.border,
+                        color: isSelected ? colors.primaryText : colors.text,
+                        fontWeight: isSelected ? '600' : '500',
                       },
                     ]}
                   >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        typography.smallMedium,
-                        {
-                          color: isSelected ? colors.primaryText : colors.text,
-                          fontWeight: isSelected ? '600' : '500',
-                        },
-                      ]}
-                    >
-                      {c.name}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
-          ) : null}
-        </View>
+                    {c.name}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
       </View>
 
       <FlatList
@@ -356,21 +352,8 @@ const styles = StyleSheet.create({
     paddingRight: spacing.space4,
     alignItems: 'center',
   },
-  filterRow: {
-    width: '100%',
-    minWidth: 0,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.space2,
-  },
-  typeDropdown: {
-    width: 152,
-    maxWidth: '100%',
-    flexShrink: 0,
-  },
   categoryScrollWrap: {
-    flex: 1,
+    width: '100%',
     minWidth: 0,
   },
   catChip: {

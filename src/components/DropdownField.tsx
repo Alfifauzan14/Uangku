@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     borderWidth: 1,
     borderRadius: radii.control,
-    padding: spacing.space2,
+    padding: 6,
   },
   emptyText: {
     textAlign: 'center',
@@ -352,7 +352,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.space2,
   },
   optionListContent: {
-    gap: spacing.space2,
+    gap: 6,
   },
   optionGridContent: {
     gap: spacing.space2,
@@ -393,11 +393,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.space3,
-    minHeight: metrics.minTouchTarget,
+    minHeight: 44,
     borderWidth: 1,
     borderRadius: radii.control,
     paddingHorizontal: spacing.space3,
-    paddingVertical: spacing.space2,
+    paddingVertical: 6,
   },
   optionLabel: {
     flex: 1,
