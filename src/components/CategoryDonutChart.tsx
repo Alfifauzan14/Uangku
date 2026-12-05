@@ -197,7 +197,7 @@ export function CategoryDonutChart({
             </Pressable>
           </View>
 
-          <View style={styles.legendGrid}>
+          <View style={styles.legendList}>
             {items.map((item) => {
               const hue = categoryHues[item.color_key] ?? categoryHues.cobalt;
               const isSelected =
@@ -211,7 +211,7 @@ export function CategoryDonutChart({
                   testID={`donut-legend-${item.category_id}`}
                   onPress={() => toggleCategory(item.category_id)}
                   style={({ pressed }) => [
-                    styles.legendTile,
+                    styles.legendRow,
                     {
                       backgroundColor: isSelected
                         ? colors.active
@@ -224,42 +224,38 @@ export function CategoryDonutChart({
                     },
                   ]}
                 >
-                  <View style={styles.legendTileTop}>
-                    <View
-                      style={[
-                        styles.colorDot,
-                        { backgroundColor: hue.chart },
-                      ]}
-                    />
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        typography.smallMedium,
-                        styles.legendName,
-                        { color: colors.text },
-                      ]}
-                    >
-                      {item.category_name}
-                    </Text>
-                  </View>
-
-                  <View style={styles.legendTileBottom}>
-                    <Text
-                      style={[typography.metaTabular, { color: colors.muted }]}
-                    >
-                      {item.percentage}%
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        typography.metaTabular,
-                        styles.legendAmount,
-                        { color: colors.text },
-                      ]}
-                    >
-                      {formatRupiah(item.total_amount)}
-                    </Text>
-                  </View>
+                  <View
+                    style={[styles.colorDot, { backgroundColor: hue.chart }]}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      typography.smallMedium,
+                      styles.legendName,
+                      { color: colors.text },
+                    ]}
+                  >
+                    {item.category_name}
+                  </Text>
+                  <Text
+                    style={[
+                      typography.metaTabular,
+                      styles.legendPercent,
+                      { color: colors.muted },
+                    ]}
+                  >
+                    {item.percentage}%
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      typography.metaTabular,
+                      styles.legendAmount,
+                      { color: colors.text },
+                    ]}
+                  >
+                    {formatRupiah(item.total_amount)}
+                  </Text>
                 </Pressable>
               );
             })}
@@ -317,26 +313,17 @@ const styles = StyleSheet.create({
     maxWidth: 110,
     gap: 2,
   },
-  legendGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.space2,
-  },
-  legendTile: {
-    flexBasis: '47%',
-    flexGrow: 1,
-    minWidth: 140,
-    minHeight: 52,
+  legendList: {
     gap: 6,
+  },
+  legendRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.space3,
+    minHeight: 44,
     borderRadius: radii.control,
     paddingHorizontal: spacing.space3,
     paddingVertical: spacing.space2,
-    justifyContent: 'center',
-  },
-  legendTileTop: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.space2,
   },
   colorDot: {
     width: 10,
@@ -346,12 +333,12 @@ const styles = StyleSheet.create({
   },
   legendName: {
     flex: 1,
+    minWidth: 0,
   },
-  legendTileBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.space2,
+  legendPercent: {
+    minWidth: 34,
+    textAlign: 'right',
+    flexShrink: 0,
   },
   legendAmount: {
     textAlign: 'right',

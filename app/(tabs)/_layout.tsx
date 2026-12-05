@@ -3,14 +3,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Tabs } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '../../src/context/ThemeContext';
-import { radii, spacing } from '../../src/theme/spacing';
 import { fontFamilies } from '../../src/theme/typography';
 
 type TabBarProps = Parameters<
   NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>
 >[0];
 
-function FloatingPillTabBar({
+function FullWidthTabBar({
   state,
   descriptors,
   emitter,
@@ -21,92 +20,87 @@ function FloatingPillTabBar({
 
   return (
     <View
+      accessibilityRole="tablist"
       style={[
-        styles.dockOuter,
+        styles.bar,
         {
-          backgroundColor: colors.ground,
-          paddingBottom: Math.max(insets.bottom, 10),
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          paddingBottom: Math.max(insets.bottom, 8),
         },
       ]}
     >
-      <View
-        accessibilityRole="tablist"
-        style={[
-          styles.dockPill,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        {state.routes.map((route, index) => {
-          const { options } = descriptors[route.key];
-          const label =
-            typeof options.title === 'string' ? options.title : route.name;
-          const isFocused = state.index === index;
+      {state.routes.map((route, index) => {
+        const { options } = descriptors[route.key];
+        const label =
+          typeof options.title === 'string' ? options.title : route.name;
+        const isFocused = state.index === index;
 
-          const onPress = () => {
-            const event = emitter.emit({
-              type: 'tabPress',
-              target: route.key,
-              canPreventDefault: true,
-            });
-            if (!isFocused && !event.defaultPrevented) {
-              navigateToTab(route.key);
-            }
-          };
+        const onPress = () => {
+          const event = emitter.emit({
+            type: 'tabPress',
+            target: route.key,
+            canPreventDefault: true,
+          });
+          if (!isFocused && !event.defaultPrevented) {
+            navigateToTab(route.key);
+          }
+        };
 
-          const onLongPress = () => {
-            emitter.emit({
-              type: 'tabLongPress',
-              target: route.key,
-            });
-          };
+        const onLongPress = () => {
+          emitter.emit({
+            type: 'tabLongPress',
+            target: route.key,
+          });
+        };
 
-          const activeColor = isFocused ? colors.tabActiveInk : colors.muted;
-
-          return (
-            <Pressable
-              key={route.key}
-              accessibilityRole="tab"
-              accessibilityState={isFocused ? { selected: true } : {}}
-              accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
-              testID={options.tabBarButtonTestID}
-              onPress={onPress}
-              onLongPress={onLongPress}
-              style={({ pressed }) => [
-                styles.tabItem,
-                isFocused && { backgroundColor: colors.tabActiveBg },
-                pressed && !isFocused && { backgroundColor: colors.raised },
+        return (
+          <Pressable
+            key={route.key}
+            accessibilityRole="tab"
+            accessibilityState={isFocused ? { selected: true } : {}}
+            accessibilityLabel={options.tabBarAccessibilityLabel ?? label}
+            testID={options.tabBarButtonTestID}
+            onPress={onPress}
+            onLongPress={onLongPress}
+            style={({ pressed }) => [
+              styles.tabItem,
+              pressed && { opacity: 0.72 },
+            ]}
+          >
+            <View
+              style={[
+                styles.iconWrap,
+                isFocused && styles.iconWrapActive,
               ]}
             >
               {options.tabBarIcon
                 ? options.tabBarIcon({
                     focused: isFocused,
-                    color: activeColor,
-                    size: 19,
+                    color: isFocused ? colors.accent : colors.muted,
+                    size: 20,
                   })
                 : null}
-              <Text
-                numberOfLines={1}
-                adjustsFontSizeToFit
-                minimumFontScale={0.85}
-                style={[
-                  styles.tabLabel,
-                  {
-                    color: activeColor,
-                    fontFamily: isFocused
-                      ? fontFamilies.semiBold
-                      : fontFamilies.medium,
-                  },
-                ]}
-              >
-                {label}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
+            </View>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.85}
+              style={[
+                styles.tabLabel,
+                {
+                  color: isFocused ? colors.text : colors.muted,
+                  fontFamily: isFocused
+                    ? fontFamilies.semiBold
+                    : fontFamilies.medium,
+                },
+              ]}
+            >
+              {label}
+            </Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -114,7 +108,7 @@ function FloatingPillTabBar({
 export default function TabsLayout() {
   return (
     <Tabs
-      tabBar={(props) => <FloatingPillTabBar {...props} />}
+      tabBar={(props) => <FullWidthTabBar {...props} />}
       screenOptions={{
         headerShown: false,
       }}
@@ -125,7 +119,7 @@ export default function TabsLayout() {
           title: 'Beranda',
           tabBarButtonTestID: 'tab-beranda',
           tabBarIcon: ({ color }) => (
-            <Feather name="grid" size={19} color={color as string} />
+            <Feather name="grid" size={20} color={color as string} />
           ),
         }}
       />
@@ -135,7 +129,7 @@ export default function TabsLayout() {
           title: 'Riwayat',
           tabBarButtonTestID: 'tab-riwayat',
           tabBarIcon: ({ color }) => (
-            <Feather name="file-text" size={19} color={color as string} />
+            <Feather name="file-text" size={20} color={color as string} />
           ),
         }}
       />
@@ -145,7 +139,7 @@ export default function TabsLayout() {
           title: 'Tabungan',
           tabBarButtonTestID: 'tab-tabungan',
           tabBarIcon: ({ color }) => (
-            <Feather name="target" size={19} color={color as string} />
+            <Feather name="target" size={20} color={color as string} />
           ),
         }}
       />
@@ -155,7 +149,7 @@ export default function TabsLayout() {
           title: 'Anggaran',
           tabBarButtonTestID: 'tab-anggaran',
           tabBarIcon: ({ color }) => (
-            <Feather name="pie-chart" size={19} color={color as string} />
+            <Feather name="pie-chart" size={20} color={color as string} />
           ),
         }}
       />
@@ -165,7 +159,7 @@ export default function TabsLayout() {
           title: 'Pengaturan',
           tabBarButtonTestID: 'tab-pengaturan',
           tabBarIcon: ({ color }) => (
-            <Feather name="sliders" size={19} color={color as string} />
+            <Feather name="sliders" size={20} color={color as string} />
           ),
         }}
       />
@@ -174,32 +168,30 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  dockOuter: {
-    paddingHorizontal: spacing.space3,
-    paddingTop: spacing.space2,
-    alignItems: 'center',
-  },
-  dockPill: {
+  bar: {
     width: '100%',
-    maxWidth: 520,
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderWidth: 1,
-    borderRadius: 32,
-    padding: 5,
-    gap: 2,
+    alignItems: 'stretch',
+    borderTopWidth: 1,
+    paddingTop: 6,
   },
   tabItem: {
     flex: 1,
     minWidth: 0,
-    minHeight: 48,
-    borderRadius: radii.pill,
+    minHeight: 54,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 6,
+    paddingVertical: 4,
     paddingHorizontal: 2,
     gap: 3,
+  },
+  iconWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    height: 26,
+  },
+  iconWrapActive: {
+    transform: [{ translateY: -1 }, { scale: 1.08 }],
   },
   tabLabel: {
     fontSize: 11,

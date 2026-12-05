@@ -5,8 +5,6 @@ import { useAppTheme } from '../context/ThemeContext';
 import { radii, spacing } from '../theme/spacing';
 import { typography } from '../theme/typography';
 import {
-  MAX_CURRENCY_DIGITS,
-  formatRupiah,
   formatRupiahInputDisplay,
   parseRupiahInputToNumber,
 } from '../utils/currency';
@@ -18,20 +16,7 @@ export interface NumericCurrencyInputProps {
   placeholder?: string;
   errorMessage?: string;
   autoFocus?: boolean;
-  quickAmounts?: number[];
   testID?: string;
-}
-
-const MAX_CURRENCY_VALUE = Number('9'.repeat(MAX_CURRENCY_DIGITS));
-
-function formatQuickAmountLabel(amount: number): string {
-  if (amount >= 1_000_000 && amount % 1_000_000 === 0) {
-    return `+${amount / 1_000_000}jt`;
-  }
-  if (amount >= 1_000 && amount % 1_000 === 0) {
-    return `+${amount / 1_000}rb`;
-  }
-  return `+${formatRupiah(amount)}`;
 }
 
 export function NumericCurrencyInput({
@@ -41,7 +26,6 @@ export function NumericCurrencyInput({
   placeholder = '0',
   errorMessage,
   autoFocus = false,
-  quickAmounts,
   testID = 'currency-input',
 }: NumericCurrencyInputProps) {
   const { colors } = useAppTheme();
@@ -53,14 +37,8 @@ export function NumericCurrencyInput({
     onChangeValue(numeric);
   };
 
-  const handleQuickAdd = (delta: number) => {
-    const base = Number.isFinite(value) && value > 0 ? Math.round(value) : 0;
-    const next = Math.min(MAX_CURRENCY_VALUE, base + delta);
-    onChangeValue(next);
-  };
-
   const dynamicFontSize =
-    displayValue.length > 12 ? 22 : displayValue.length > 9 ? 26 : 32;
+    displayValue.length > 12 ? 18 : displayValue.length > 9 ? 22 : 32;
 
   const borderColor = errorMessage
     ? colors.dangerText
@@ -137,31 +115,6 @@ export function NumericCurrencyInput({
           {errorMessage}
         </Text>
       ) : null}
-
-      {quickAmounts && quickAmounts.length > 0 ? (
-        <View style={styles.quickRow}>
-          {quickAmounts.map((amount) => (
-            <Pressable
-              key={amount}
-              accessibilityRole="button"
-              accessibilityLabel={`Tambah ${formatRupiah(amount)}`}
-              testID={`${testID}-quick-${amount}`}
-              onPress={() => handleQuickAdd(amount)}
-              style={({ pressed }) => [
-                styles.quickChip,
-                {
-                  backgroundColor: pressed ? colors.active : colors.raised,
-                  borderColor: colors.control,
-                },
-              ]}
-            >
-              <Text style={[typography.metaTabular, { color: colors.text }]}>
-                {formatQuickAmountLabel(amount)}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -174,13 +127,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     borderRadius: radii.cardSubtle,
-    paddingHorizontal: spacing.space5,
+    paddingHorizontal: spacing.space4,
     paddingVertical: spacing.space4,
     gap: spacing.space2,
+    overflow: 'hidden',
   },
   input: {
     flex: 1,
+    minWidth: 0,
     paddingVertical: 0,
+    // @ts-expect-error react-native-web only style to hide the browser focus ring
+    outlineStyle: 'none',
   },
   clearBtn: {
     width: 36,
@@ -190,19 +147,5 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     flexShrink: 0,
-  },
-  quickRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.space2,
-  },
-  quickChip: {
-    minHeight: 44,
-    paddingHorizontal: spacing.space3,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
 });

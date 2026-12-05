@@ -17,7 +17,9 @@ import {
   getBudgetsByMonth,
   upsertBudget,
 } from '../../src/db/repositories/budgetRepo';
+import { AppDialog } from '../../src/components/AppDialog';
 import { BudgetProgressCard } from '../../src/components/BudgetProgressCard';
+import { DropdownField } from '../../src/components/DropdownField';
 import { EmptyStateView } from '../../src/components/EmptyStateView';
 import { MonthSelectorBar } from '../../src/components/MonthSelectorBar';
 import { NumericCurrencyInput } from '../../src/components/NumericCurrencyInput';
@@ -471,6 +473,12 @@ export default function BudgetScreen() {
               </View>
             ) : null}
 
+            <ScrollView
+              style={styles.modalScroll}
+              contentContainerStyle={styles.modalScrollContent}
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+            >
             <View style={styles.modalField}>
               <Text style={[typography.smallMedium, { color: colors.text }]}>
                 Kategori pengeluaran
@@ -514,37 +522,30 @@ export default function BudgetScreen() {
                   </Pressable>
                 </View>
               ) : (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.categoryScroll}
-                >
-                  {expenseCategories.map((c) => {
-                    const isSelected = selectedCategoryId === c.id;
+                <DropdownField
+                  testID="budget-category-dropdown"
+                  valueLabel={
+                    expenseCategories.find((c) => c.id === selectedCategoryId)
+                      ?.name ?? ''
+                  }
+                  placeholder="Pilih kategori pengeluaran"
+                  selectedKey={
+                    selectedCategoryId !== null
+                      ? String(selectedCategoryId)
+                      : undefined
+                  }
+                  modalTitle="Pilih kategori pengeluaran"
+                  options={expenseCategories.map((c) => {
                     const hue =
                       categoryHues[c.color_key] ?? categoryHues.cobalt;
                     const isAlreadyAssigned =
                       !editingBudget &&
                       budgetItems.some((b) => b.category_id === c.id);
-
-                    return (
-                      <Pressable
-                        key={c.id}
-                        accessibilityRole="button"
-                        testID={`budget-select-cat-${c.id}`}
-                        onPress={() => setSelectedCategoryId(c.id)}
-                        style={[
-                          styles.catOptionChip,
-                          {
-                            backgroundColor: isSelected
-                              ? colors.primary
-                              : colors.ground,
-                            borderColor: isSelected
-                              ? colors.primary
-                              : colors.border,
-                          },
-                        ]}
-                      >
+                    return {
+                      key: String(c.id),
+                      label: `${c.name}${isAlreadyAssigned ? ' (Sudah ada)' : ''}`,
+                      testID: `budget-select-cat-${c.id}`,
+                      leading: (
                         <View
                           style={[
                             styles.catOptionIcon,
@@ -560,25 +561,14 @@ export default function BudgetScreen() {
                             color={hue.ink}
                           />
                         </View>
-                        <Text
-                          style={[
-                            typography.smallMedium,
-                            {
-                              color: isSelected
-                                ? colors.primaryText
-                                : isAlreadyAssigned
-                                ? colors.muted
-                                : colors.text,
-                            },
-                          ]}
-                        >
-                          {c.name}
-                          {isAlreadyAssigned ? ' (Sudah ada)' : ''}
-                        </Text>
-                      </Pressable>
-                    );
+                      ),
+                    };
                   })}
-                </ScrollView>
+                  onSelect={(key) => {
+                    setSelectedCategoryId(Number(key));
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                />
               )}
             </View>
 
@@ -592,102 +582,67 @@ export default function BudgetScreen() {
               }}
             />
 
-            {!confirmDelete ? (
-              <View style={styles.modalActionRow}>
-                {editingBudget ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    testID="delete-budget-btn"
-                    disabled={submitting}
-                    onPress={() => setConfirmDelete(true)}
-                    style={[
-                      styles.deleteBtn,
-                      { backgroundColor: colors.dangerPillBg },
-                    ]}
-                  >
-                    <Feather
-                      name="trash-2"
-                      size={18}
-                      color={colors.dangerPillInk}
-                    />
-                  </Pressable>
-                ) : null}
-
+            <View style={styles.modalActionRow}>
+              {editingBudget ? (
                 <Pressable
                   accessibilityRole="button"
-                  testID="save-budget-btn"
+                  testID="delete-budget-btn"
                   disabled={submitting}
-                  onPress={handleSave}
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    {
-                      backgroundColor: colors.primary,
-                      opacity: pressed || submitting ? 0.88 : 1,
-                    },
+                  onPress={() => setConfirmDelete(true)}
+                  style={[
+                    styles.deleteBtn,
+                    { backgroundColor: colors.dangerPillBg },
                   ]}
                 >
-                  <Text
-                    style={[
-                      typography.bodyMedium,
-                      { color: colors.primaryText },
-                    ]}
-                  >
-                    {editingBudget ? 'Simpan perubahan' : 'Tetapkan anggaran'}
-                  </Text>
+                  <Feather
+                    name="trash-2"
+                    size={18}
+                    color={colors.dangerPillInk}
+                  />
                 </Pressable>
-              </View>
-            ) : (
-              <View
-                testID="budget-confirm-delete-box"
-                style={[
-                  styles.confirmBox,
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                testID="save-budget-btn"
+                disabled={submitting}
+                onPress={handleSave}
+                style={({ pressed }) => [
+                  styles.primaryBtn,
                   {
-                    backgroundColor: colors.ground,
-                    borderColor: colors.border,
+                    backgroundColor: colors.primary,
+                    opacity: pressed || submitting ? 0.88 : 1,
                   },
                 ]}
               >
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Hapus anggaran kategori ini?
+                <Text
+                  style={[typography.bodyMedium, { color: colors.primaryText }]}
+                >
+                  {editingBudget ? 'Simpan perubahan' : 'Tetapkan anggaran'}
                 </Text>
-                <View style={styles.confirmBtnRow}>
-                  <Pressable
-                    accessibilityRole="button"
-                    testID="cancel-confirm-delete-budget-btn"
-                    onPress={() => setConfirmDelete(false)}
-                    style={[
-                      styles.confirmSecondaryBtn,
-                      { borderColor: colors.control },
-                    ]}
-                  >
-                    <Text
-                      style={[typography.meta, { color: colors.text }]}
-                    >
-                      Batal
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    testID="confirm-delete-budget-btn"
-                    disabled={submitting}
-                    onPress={handleDelete}
-                    style={[
-                      styles.confirmDeleteBtn,
-                      { backgroundColor: '#B91C1C' },
-                    ]}
-                  >
-                    <Text
-                      style={[typography.meta, { color: '#FFFFFF' }]}
-                    >
-                      Ya, hapus
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-            )}
+              </Pressable>
+            </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>
+
+      <AppDialog
+        visible={confirmDelete}
+        testID="budget-confirm-delete-dialog"
+        title="Hapus anggaran?"
+        message="Batas anggaran kategori ini akan dihapus. Transaksi yang sudah tercatat tidak berubah."
+        icon="trash-2"
+        tone="danger"
+        showCancel
+        cancelLabel="Batal"
+        confirmLabel="Ya, hapus"
+        cancelTestID="cancel-confirm-delete-budget-btn"
+        confirmTestID="confirm-delete-budget-btn"
+        confirmLoading={submitting}
+        onCancel={() => setConfirmDelete(false)}
+        onConfirm={handleDelete}
+      />
     </SafeAreaView>
   );
 }
@@ -801,11 +756,18 @@ const styles = StyleSheet.create({
   modalCard: {
     width: '100%',
     maxWidth: 480,
+    maxHeight: '88%',
     borderWidth: 1,
     borderRadius: radii.card,
     padding: spacing.space5,
     gap: spacing.space4,
     elevation: 6,
+  },
+  modalScroll: {
+    flexGrow: 0,
+  },
+  modalScrollContent: {
+    gap: spacing.space4,
   },
   modalHeader: {
     flexDirection: 'row',
@@ -870,21 +832,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  categoryScroll: {
-    flexDirection: 'row',
-    gap: spacing.space2,
-    paddingVertical: spacing.space1,
-  },
-  catOptionChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.space2,
-    borderWidth: 1,
-    borderRadius: radii.control,
-    paddingHorizontal: spacing.space3,
-    paddingVertical: spacing.space2,
-    minHeight: 44,
-  },
   catOptionIcon: {
     width: 24,
     height: 24,
@@ -908,36 +855,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: metrics.primaryButtonHeight,
     borderRadius: radii.button,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmBox: {
-    borderWidth: 1,
-    borderRadius: radii.control,
-    padding: spacing.space3,
-    gap: spacing.space2,
-  },
-  confirmBtnRow: {
-    flexDirection: 'row',
-    gap: spacing.space2,
-    justifyContent: 'flex-end',
-  },
-  confirmSecondaryBtn: {
-    borderWidth: 1,
-    borderRadius: radii.badge,
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: spacing.space3,
-    paddingVertical: spacing.space2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmDeleteBtn: {
-    borderRadius: radii.badge,
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: spacing.space3,
-    paddingVertical: spacing.space2,
     alignItems: 'center',
     justifyContent: 'center',
   },

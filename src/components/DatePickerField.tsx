@@ -24,19 +24,12 @@ export interface DatePickerFieldProps {
   onChange: (dateStr: string) => void;
   label?: string;
   placeholder?: string;
-  showQuickChips?: boolean;
   allowClear?: boolean;
   errorMessage?: string;
   testID?: string;
 }
 
 const WEEKDAY_HEADERS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-
-function getYesterdayDateString(): string {
-  const dt = new Date();
-  dt.setDate(dt.getDate() - 1);
-  return getTodayDateString(dt);
-}
 
 function buildCalendarWeeks(monthYear: string): Array<Array<string | null>> {
   const [yearStr, monthStr] = monthYear.split('-');
@@ -75,7 +68,6 @@ export function DatePickerField({
   onChange,
   label,
   placeholder = 'Pilih tanggal',
-  showQuickChips = false,
   allowClear = false,
   errorMessage,
   testID = 'date-picker-field',
@@ -87,7 +79,6 @@ export function DatePickerField({
   );
 
   const todayStr = getTodayDateString();
-  const yesterdayStr = getYesterdayDateString();
   const hasValidValue = isValidDateString(value);
 
   const weeks = useMemo(
@@ -155,103 +146,6 @@ export function DatePickerField({
         </Text>
         <Feather name="calendar" size={18} color={colors.accent} />
       </Pressable>
-
-      {showQuickChips ? (
-        <View style={styles.chipRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === todayStr }}
-            testID={`${testID}-today-chip`}
-            onPress={() => onChange(todayStr)}
-            style={({ pressed }) => [
-              styles.quickChip,
-              {
-                backgroundColor:
-                  value === todayStr
-                    ? colors.primary
-                    : pressed
-                    ? colors.active
-                    : colors.raised,
-                borderColor:
-                  value === todayStr ? colors.primary : colors.control,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                typography.smallMedium,
-                {
-                  color:
-                    value === todayStr ? colors.primaryText : colors.text,
-                  fontFamily:
-                    value === todayStr
-                      ? fontFamilies.semiBold
-                      : fontFamilies.medium,
-                },
-              ]}
-            >
-              Hari ini
-            </Text>
-          </Pressable>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ selected: value === yesterdayStr }}
-            testID={`${testID}-yesterday-chip`}
-            onPress={() => onChange(yesterdayStr)}
-            style={({ pressed }) => [
-              styles.quickChip,
-              {
-                backgroundColor:
-                  value === yesterdayStr
-                    ? colors.primary
-                    : pressed
-                    ? colors.active
-                    : colors.raised,
-                borderColor:
-                  value === yesterdayStr ? colors.primary : colors.control,
-              },
-            ]}
-          >
-            <Text
-              style={[
-                typography.smallMedium,
-                {
-                  color:
-                    value === yesterdayStr ? colors.primaryText : colors.text,
-                  fontFamily:
-                    value === yesterdayStr
-                      ? fontFamilies.semiBold
-                      : fontFamilies.medium,
-                },
-              ]}
-            >
-              Kemarin
-            </Text>
-          </Pressable>
-
-          {allowClear && Boolean(value) ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Hapus tanggal"
-              testID={`${testID}-clear-chip`}
-              onPress={() => onChange('')}
-              style={({ pressed }) => [
-                styles.quickChip,
-                {
-                  backgroundColor: pressed ? colors.raised : colors.surface,
-                  borderColor: colors.control,
-                },
-              ]}
-            >
-              <Feather name="x" size={14} color={colors.muted} />
-              <Text style={[typography.smallMedium, { color: colors.muted }]}>
-                Hapus
-              </Text>
-            </Pressable>
-          ) : null}
-        </View>
-      ) : null}
 
       {errorMessage ? (
         <Text
@@ -495,22 +389,6 @@ const styles = StyleSheet.create({
   },
   fieldValue: {
     flex: 1,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: spacing.space2,
-  },
-  quickChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: spacing.space4,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    gap: spacing.space1,
   },
   modalOverlay: {
     flex: 1,

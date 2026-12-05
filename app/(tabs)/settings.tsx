@@ -13,6 +13,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useAppLock } from '../../src/context/LockContext';
 import { useAppTheme } from '../../src/context/ThemeContext';
+import { AppDialog } from '../../src/components/AppDialog';
 import { MonthSelectorBar } from '../../src/components/MonthSelectorBar';
 import { PinKeypad } from '../../src/components/PinKeypad';
 import { metrics, radii, spacing } from '../../src/theme/spacing';
@@ -42,8 +43,12 @@ export default function SettingsScreen() {
     getCurrentMonthYear()
   );
   const [exporting, setExporting] = useState<boolean>(false);
-  const [statusMessage, setStatusMessage] = useState<string>('');
-  const [errorMessage, setErrorMessage] = useState<string>('');
+  const [alert, setAlert] = useState<{
+    title: string;
+    message: string;
+    tone: 'success' | 'danger';
+  } | null>(null);
+  const [recoveryCode, setRecoveryCode] = useState<string>('');
 
   // PIN Setup / Change modal state
   const [pinModalMode, setPinModalMode] = useState<
@@ -53,32 +58,46 @@ export default function SettingsScreen() {
   const [pinModalError, setPinModalError] = useState<string>('');
 
   const handleExportCsv = async () => {
-    setStatusMessage('');
-    setErrorMessage('');
     setExporting(true);
     try {
       await exportMonthlyReportCsv(exportMonth);
-      setStatusMessage('Laporan CSV berhasil diekspor.');
+      setAlert({
+        title: 'Ekspor berhasil',
+        message: 'Laporan CSV berhasil diekspor.',
+        tone: 'success',
+      });
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal mengekspor laporan CSV.'
-      );
+      setAlert({
+        title: 'Ekspor gagal',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Gagal mengekspor laporan CSV.',
+        tone: 'danger',
+      });
     } finally {
       setExporting(false);
     }
   };
 
   const handleExportPdf = async () => {
-    setStatusMessage('');
-    setErrorMessage('');
     setExporting(true);
     try {
       await exportMonthlyReportPdf(exportMonth);
-      setStatusMessage('Laporan PDF berhasil disiapkan.');
+      setAlert({
+        title: 'Ekspor berhasil',
+        message: 'Laporan PDF berhasil disiapkan.',
+        tone: 'success',
+      });
     } catch (err) {
-      setErrorMessage(
-        err instanceof Error ? err.message : 'Gagal mengekspor laporan PDF.'
-      );
+      setAlert({
+        title: 'Ekspor gagal',
+        message:
+          err instanceof Error
+            ? err.message
+            : 'Gagal mengekspor laporan PDF.',
+        tone: 'danger',
+      });
     } finally {
       setExporting(false);
     }
@@ -88,18 +107,18 @@ export default function SettingsScreen() {
     setPinModalError('');
     try {
       if (pinModalMode === 'setup') {
-        await setupPin(enteredPin);
+        const code = await setupPin(enteredPin);
         setPinModalMode('none');
-        setStatusMessage('Kunci PIN berhasil diaktifkan.');
+        setRecoveryCode(code);
       } else if (pinModalMode === 'change_old') {
         setTempOldPin(enteredPin);
         setPinModalMode('change_new');
       } else if (pinModalMode === 'change_new') {
-        const success = await changePin(tempOldPin, enteredPin);
-        if (success) {
+        const code = await changePin(tempOldPin, enteredPin);
+        if (code) {
           setPinModalMode('none');
           setTempOldPin('');
-          setStatusMessage('PIN berhasil diperbarui.');
+          setRecoveryCode(code);
         } else {
           setPinModalMode('change_old');
           setTempOldPin('');
@@ -109,7 +128,11 @@ export default function SettingsScreen() {
         const success = await disablePin(enteredPin);
         if (success) {
           setPinModalMode('none');
-          setStatusMessage('Kunci PIN dinonaktifkan.');
+          setAlert({
+            title: 'PIN dinonaktifkan',
+            message: 'Kunci PIN berhasil dimatikan.',
+            tone: 'success',
+          });
         } else {
           setPinModalError('PIN salah. Gagal menonaktifkan.');
         }
@@ -148,56 +171,6 @@ export default function SettingsScreen() {
               Preferensi tampilan, ekspor, dan privasi aplikasi
             </Text>
           </View>
-
-          {statusMessage ? (
-            <View
-              testID="settings-status-banner"
-              style={[
-                styles.banner,
-                { backgroundColor: colors.positivePillBg },
-              ]}
-            >
-              <Feather
-                name="check-circle"
-                size={16}
-                color={colors.positivePillInk}
-              />
-              <Text
-                style={[
-                  typography.smallMedium,
-                  styles.bannerText,
-                  { color: colors.positivePillInk },
-                ]}
-              >
-                {statusMessage}
-              </Text>
-            </View>
-          ) : null}
-
-          {errorMessage ? (
-            <View
-              testID="settings-error-banner"
-              style={[
-                styles.banner,
-                { backgroundColor: colors.dangerPillBg },
-              ]}
-            >
-              <Feather
-                name="alert-circle"
-                size={16}
-                color={colors.dangerPillInk}
-              />
-              <Text
-                style={[
-                  typography.smallMedium,
-                  styles.bannerText,
-                  { color: colors.dangerPillInk },
-                ]}
-              >
-                {errorMessage}
-              </Text>
-            </View>
-          ) : null}
 
           <View
             style={[
@@ -581,15 +554,17 @@ export default function SettingsScreen() {
                   testID="biometric-switch"
                   value={isBiometricEnabled}
                   onValueChange={async (val) => {
-                    setErrorMessage('');
                     try {
                       await toggleBiometric(val);
                     } catch (err) {
-                      setErrorMessage(
-                        err instanceof Error
-                          ? err.message
-                          : 'Gagal mengubah pengaturan biometrik.'
-                      );
+                      setAlert({
+                        title: 'Biometrik gagal',
+                        message:
+                          err instanceof Error
+                            ? err.message
+                            : 'Gagal mengubah pengaturan biometrik.',
+                        tone: 'danger',
+                      });
                     }
                   }}
                   trackColor={{
@@ -656,11 +631,11 @@ export default function SettingsScreen() {
             <View style={styles.modalHeader}>
               <Text style={[typography.section, { color: colors.text }]}>
                 {pinModalMode === 'setup'
-                  ? 'Atur PIN 4 Digit Baru'
+                  ? 'Atur PIN 6 Digit Baru'
                   : pinModalMode === 'change_old'
-                  ? 'Masukkan PIN Lama'
+                  ? 'Masukkan PIN Lama (6 Digit)'
                   : pinModalMode === 'change_new'
-                  ? 'Masukkan PIN Baru'
+                  ? 'Masukkan PIN Baru (6 Digit)'
                   : 'Konfirmasi PIN untuk Nonaktifkan'}
               </Text>
               <Pressable
@@ -675,7 +650,7 @@ export default function SettingsScreen() {
 
             <PinKeypad
               testID="settings-pin-keypad"
-              pinLength={4}
+              pinLength={6}
               onComplete={handlePinAction}
               errorMessage={pinModalError}
               resetKey={pinModalMode}
@@ -683,6 +658,47 @@ export default function SettingsScreen() {
           </View>
         </View>
       </Modal>
+
+      <AppDialog
+        visible={alert !== null}
+        testID="settings-alert-dialog"
+        title={alert?.title}
+        message={alert?.message}
+        icon={alert?.tone === 'danger' ? 'alert-circle' : 'check-circle'}
+        tone={alert?.tone === 'danger' ? 'danger' : 'success'}
+        confirmLabel="Mengerti"
+        confirmTestID="settings-alert-dialog-confirm-btn"
+        onConfirm={() => setAlert(null)}
+        onCancel={() => setAlert(null)}
+      />
+
+      <AppDialog
+        visible={recoveryCode !== ''}
+        testID="recovery-code-dialog"
+        title="Simpan kode pemulihan"
+        message="Kode ini hanya ditampilkan sekali. Gunakan untuk membuka aplikasi jika PIN lupa."
+        icon="key"
+        tone="warning"
+        confirmLabel="Saya sudah menyimpan"
+        confirmTestID="confirm-saved-recovery-code-btn"
+        onConfirm={() => setRecoveryCode('')}
+        onCancel={() => setRecoveryCode('')}
+      >
+        <View
+          style={[
+            styles.recoveryCodeBox,
+            { backgroundColor: colors.raised, borderColor: colors.border },
+          ]}
+        >
+          <Text
+            selectable
+            testID="recovery-code-display"
+            style={[typography.title, { color: colors.text }]}
+          >
+            {recoveryCode}
+          </Text>
+        </View>
+      </AppDialog>
     </SafeAreaView>
   );
 }
@@ -704,16 +720,6 @@ const styles = StyleSheet.create({
   },
   header: {
     gap: 2,
-  },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.space2,
-    padding: spacing.space3,
-    borderRadius: radii.control,
-  },
-  bannerText: {
-    flex: 1,
   },
   card: {
     borderWidth: 1,
@@ -833,5 +839,12 @@ const styles = StyleSheet.create({
     height: 44,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  recoveryCodeBox: {
+    borderWidth: 1,
+    borderRadius: radii.control,
+    paddingVertical: spacing.space4,
+    paddingHorizontal: spacing.space3,
+    alignItems: 'center',
   },
 });

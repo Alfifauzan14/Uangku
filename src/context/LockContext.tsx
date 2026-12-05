@@ -1,24 +1,39 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import {
   authenticateWithBiometric,
+  clearPinLockout,
   deleteStoredPin,
   getBiometricEnabled,
-  getStoredPin,
+  getRemainingLockoutMs,
+  getStoredPinLength,
+  hasStoredPin,
   isBiometricSupported as checkBiometricSupported,
+  migrateLegacyPin,
+  registerFailedPinAttempt,
   setBiometricEnabled,
   setStoredPin,
+  verifyRecoveryCode,
+  verifyStoredPin,
+  MAX_FAILED_ATTEMPTS,
 } from '../utils/pinSecurity';
+
+export interface UnlockResult {
+  success: boolean;
+  message?: string;
+}
 
 interface LockContextValue {
   isPinSet: boolean;
+  pinLength: number;
   isLocked: boolean;
   isBiometricSupported: boolean;
   isBiometricEnabled: boolean;
   loading: boolean;
-  unlockWithPin: (pin: string) => Promise<boolean>;
+  unlockWithPin: (pin: string) => Promise<UnlockResult>;
+  unlockWithRecoveryCode: (code: string) => Promise<UnlockResult>;
   unlockWithBiometric: () => Promise<boolean>;
-  setupPin: (newPin: string) => Promise<void>;
-  changePin: (oldPin: string, newPin: string) => Promise<boolean>;
+  setupPin: (newPin: string) => Promise<string>;
+  changePin: (oldPin: string, newPin: string) => Promise<string | null>;
   disablePin: (currentPin: string) => Promise<boolean>;
   toggleBiometric: (enabled: boolean) => Promise<void>;
   lockApp: () => void;
@@ -26,8 +41,14 @@ interface LockContextValue {
 
 const LockContext = createContext<LockContextValue | undefined>(undefined);
 
+function formatRemaining(ms: number): string {
+  const seconds = Math.max(1, Math.ceil(ms / 1000));
+  return `${seconds} detik`;
+}
+
 export function LockProvider({ children }: { children: React.ReactNode }) {
   const [isPinSet, setIsPinSet] = useState<boolean>(false);
+  const [pinLength, setPinLength] = useState<number>(6);
   const [isLocked, setIsLocked] = useState<boolean>(false);
   const [isBiometricSupported, setIsBiometricSupported] = useState<boolean>(false);
   const [isBiometricEnabled, setIsBiometricEnabled] = useState<boolean>(false);
@@ -37,13 +58,15 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     let mounted = true;
     (async () => {
       try {
-        const pin = await getStoredPin();
-        const hasPin = Boolean(pin);
+        await migrateLegacyPin();
+        const hasPin = await hasStoredPin();
+        const storedPinLength = hasPin ? await getStoredPinLength() : 6;
         const bioSupport = await checkBiometricSupported();
         const bioEnabled = hasPin && bioSupport ? await getBiometricEnabled() : false;
 
         if (mounted) {
           setIsPinSet(hasPin);
+          setPinLength(storedPinLength);
           setIsLocked(hasPin);
           setIsBiometricSupported(bioSupport);
           setIsBiometricEnabled(bioEnabled);
@@ -58,18 +81,78 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const unlockWithPin = async (inputPin: string): Promise<boolean> => {
-    const savedPin = await getStoredPin();
-    if (!savedPin) {
-      if (isPinSet) return false;
-      setIsLocked(false);
-      return true;
+  const unlockWithPin = async (inputPin: string): Promise<UnlockResult> => {
+    const remainingLockout = await getRemainingLockoutMs();
+    if (remainingLockout > 0) {
+      return {
+        success: false,
+        message: `Terlalu banyak percobaan. Coba lagi dalam ${formatRemaining(
+          remainingLockout
+        )}.`,
+      };
     }
-    if (inputPin === savedPin) {
+
+    const valid = await verifyStoredPin(inputPin);
+    if (valid) {
+      await clearPinLockout();
       setIsLocked(false);
-      return true;
+      return { success: true };
     }
-    return false;
+
+    const lockout = await registerFailedPinAttempt();
+    if (lockout.lockedUntil > Date.now()) {
+      return {
+        success: false,
+        message: `PIN salah. Kunci sementara aktif ${formatRemaining(
+          lockout.lockedUntil - Date.now()
+        )}.`,
+      };
+    }
+
+    const remainingAttempts = Math.max(
+      0,
+      MAX_FAILED_ATTEMPTS - lockout.failedAttempts
+    );
+    return {
+      success: false,
+      message: `PIN salah. Sisa percobaan ${remainingAttempts}.`,
+    };
+  };
+
+  const unlockWithRecoveryCode = async (code: string): Promise<UnlockResult> => {
+    const remainingLockout = await getRemainingLockoutMs();
+    if (remainingLockout > 0) {
+      return {
+        success: false,
+        message: `Terlalu banyak percobaan. Coba lagi dalam ${formatRemaining(
+          remainingLockout
+        )}.`,
+      };
+    }
+
+    const valid = await verifyRecoveryCode(code);
+    if (!valid) {
+      const lockout = await registerFailedPinAttempt();
+      if (lockout.lockedUntil > Date.now()) {
+        return {
+          success: false,
+          message: `Kode pemulihan salah. Kunci sementara aktif ${formatRemaining(
+            lockout.lockedUntil - Date.now()
+          )}.`,
+        };
+      }
+      const remainingAttempts = Math.max(
+        0,
+        MAX_FAILED_ATTEMPTS - lockout.failedAttempts
+      );
+      return {
+        success: false,
+        message: `Kode pemulihan salah. Sisa percobaan ${remainingAttempts}.`,
+      };
+    }
+    await clearPinLockout();
+    setIsLocked(false);
+    return { success: true };
   };
 
   const unlockWithBiometric = async (): Promise<boolean> => {
@@ -82,37 +165,33 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     return false;
   };
 
-  const setupPin = async (newPin: string): Promise<void> => {
-    if (!/^\d{4,6}$/.test(newPin)) {
-      throw new Error('Kode PIN harus terdiri dari 4 sampai 6 angka.');
-    }
-    await setStoredPin(newPin);
+  const setupPin = async (newPin: string): Promise<string> => {
+    const recoveryCode = await setStoredPin(newPin);
     setIsPinSet(true);
+    setPinLength(6);
     setIsLocked(false);
+    return recoveryCode;
   };
 
-  const changePin = async (oldPin: string, newPin: string): Promise<boolean> => {
-    const current = await getStoredPin();
-    if (!current && isPinSet) {
-      return false;
-    }
-    if (current && current !== oldPin) {
-      return false;
-    }
-    await setupPin(newPin);
-    return true;
+  const changePin = async (
+    oldPin: string,
+    newPin: string
+  ): Promise<string | null> => {
+    const validOldPin = await verifyStoredPin(oldPin);
+    if (!validOldPin) return null;
+    const recoveryCode = await setStoredPin(newPin);
+    setIsPinSet(true);
+    setPinLength(6);
+    setIsLocked(false);
+    return recoveryCode;
   };
 
   const disablePin = async (currentPin: string): Promise<boolean> => {
-    const savedPin = await getStoredPin();
-    if (!savedPin && isPinSet) {
-      return false;
-    }
-    if (savedPin && savedPin !== currentPin) {
-      return false;
-    }
+    const validPin = await verifyStoredPin(currentPin);
+    if (!validPin) return false;
     await deleteStoredPin();
     setIsPinSet(false);
+    setPinLength(6);
     setIsLocked(false);
     setIsBiometricEnabled(false);
     return true;
@@ -138,11 +217,13 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   const value = useMemo<LockContextValue>(
     () => ({
       isPinSet,
+      pinLength,
       isLocked,
       isBiometricSupported,
       isBiometricEnabled,
       loading,
       unlockWithPin,
+      unlockWithRecoveryCode,
       unlockWithBiometric,
       setupPin,
       changePin,
@@ -150,7 +231,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
       toggleBiometric,
       lockApp,
     }),
-    [isPinSet, isLocked, isBiometricSupported, isBiometricEnabled, loading]
+    [isPinSet, pinLength, isLocked, isBiometricSupported, isBiometricEnabled, loading]
   );
 
   return <LockContext.Provider value={value}>{children}</LockContext.Provider>;

@@ -1,5 +1,13 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+  useColorScheme,
+} from 'react-native';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import {
@@ -11,6 +19,7 @@ import {
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { LockProvider, useAppLock } from '../src/context/LockContext';
 import { ThemeProvider, useAppTheme } from '../src/context/ThemeContext';
+import { AppEntranceView } from '../src/components/AppEntranceView';
 import { getDatabase } from '../src/db/client';
 import LockScreen from './lock';
 
@@ -64,6 +73,65 @@ function RootNavigator() {
   );
 }
 
+function AppSplash() {
+  const isDark = useColorScheme() === 'dark';
+  const pulse = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, {
+          toValue: 1,
+          duration: 850,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(pulse, {
+          toValue: 0,
+          duration: 850,
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ])
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [pulse]);
+
+  const scale = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 1.06],
+  });
+  const opacity = pulse.interpolate({
+    inputRange: [0, 1],
+    outputRange: [0.9, 1],
+  });
+
+  const background = isDark ? '#0C0E0D' : '#F6F7F4';
+  const textColor = isDark ? '#F7F9F7' : '#121413';
+  const mutedColor = isDark ? '#A4ACA6' : '#555C57';
+
+  return (
+    <View style={[styles.loadingContainer, { backgroundColor: background }]}>
+      <Animated.View
+        style={[
+          styles.splashLogo,
+          { transform: [{ scale }], opacity },
+        ]}
+      >
+        <Text style={styles.splashLogoMark}>U</Text>
+      </Animated.View>
+      <Text style={[styles.splashTitle, { color: textColor }]}>Uangku</Text>
+      <Text style={[styles.splashSubtitle, { color: mutedColor }]}>
+        Catatan keuangan pribadi
+      </Text>
+      <ActivityIndicator
+        size="small"
+        color={isDark ? '#C5F02E' : '#4A7C10'}
+        style={styles.splashSpinner}
+      />
+    </View>
+  );
+}
+
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
     Manrope_400Regular,
@@ -71,6 +139,7 @@ export default function RootLayout() {
     Manrope_600SemiBold,
   });
   const [dbReady, setDbReady] = useState(false);
+  const [minSplashDone, setMinSplashDone] = useState(false);
 
   useEffect(() => {
     getDatabase()
@@ -78,19 +147,24 @@ export default function RootLayout() {
       .catch(() => setDbReady(true));
   }, []);
 
-  if ((!fontsLoaded && !fontError) || !dbReady) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#4A7C10" />
-      </View>
-    );
+  useEffect(() => {
+    const timer = setTimeout(() => setMinSplashDone(true), 700);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const appReady = (fontsLoaded || fontError) && dbReady;
+
+  if (!appReady || !minSplashDone) {
+    return <AppSplash />;
   }
 
   return (
     <SafeAreaProvider>
       <ThemeProvider>
         <LockProvider>
-          <RootNavigator />
+          <AppEntranceView>
+            <RootNavigator />
+          </AppEntranceView>
         </LockProvider>
       </ThemeProvider>
     </SafeAreaProvider>
@@ -100,8 +174,35 @@ export default function RootLayout() {
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#F6F7F4',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 6,
+  },
+  splashLogo: {
+    width: 84,
+    height: 84,
+    borderRadius: 26,
+    backgroundColor: '#C5F02E',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 10,
+  },
+  splashLogoMark: {
+    fontSize: 44,
+    fontWeight: '700',
+    color: '#121413',
+    lineHeight: 50,
+  },
+  splashTitle: {
+    fontSize: 26,
+    fontWeight: '700',
+    letterSpacing: -0.5,
+  },
+  splashSubtitle: {
+    fontSize: 14,
+    fontWeight: '500',
+  },
+  splashSpinner: {
+    marginTop: 14,
   },
 });

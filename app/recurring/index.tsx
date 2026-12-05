@@ -14,7 +14,9 @@ import {
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '../../src/context/ThemeContext';
+import { AppDialog } from '../../src/components/AppDialog';
 import { DatePickerField } from '../../src/components/DatePickerField';
+import { DropdownField } from '../../src/components/DropdownField';
 import { EmptyStateView } from '../../src/components/EmptyStateView';
 import { NumericCurrencyInput } from '../../src/components/NumericCurrencyInput';
 import { RecurringDueBanner } from '../../src/components/RecurringDueBanner';
@@ -119,6 +121,9 @@ export default function RecurringTransactionsScreen() {
     () => allCategories.filter((c) => c.type === type),
     [allCategories, type]
   );
+
+  const selectedCategory =
+    activeCategories.find((c) => c.id === categoryId) ?? null;
 
   const openCreateModal = () => {
     const initialType: TransactionType = 'expense';
@@ -509,8 +514,6 @@ export default function RecurringTransactionsScreen() {
                   const amountColor = isIncome
                     ? colors.positiveText
                     : colors.dangerText;
-                  const isConfirmingDelete = pendingCardDeleteId === item.id;
-
                   return (
                     <View
                       key={item.id}
@@ -635,127 +638,67 @@ export default function RecurringTransactionsScreen() {
                         </View>
                       </View>
 
-                      {!isConfirmingDelete ? (
-                        <View style={styles.cardActionsRow}>
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Ubah jadwal ${item.title}`}
-                            testID={`recurring-edit-btn-${item.id}`}
-                            onPress={() => openEditModal(item)}
-                            style={({ pressed }) => [
-                              styles.cardActionBtn,
-                              {
-                                backgroundColor: pressed
-                                  ? colors.active
-                                  : colors.raised,
-                                borderColor: colors.border,
-                              },
-                            ]}
-                          >
-                            <Feather
-                              name="edit-2"
-                              size={15}
-                              color={colors.text}
-                            />
-                            <Text
-                              style={[
-                                typography.smallMedium,
-                                { color: colors.text },
-                              ]}
-                            >
-                              Ubah
-                            </Text>
-                          </Pressable>
-
-                          <Pressable
-                            accessibilityRole="button"
-                            accessibilityLabel={`Hapus jadwal ${item.title}`}
-                            testID={`recurring-delete-btn-${item.id}`}
-                            onPress={() => setPendingCardDeleteId(item.id)}
-                            style={({ pressed }) => [
-                              styles.cardActionBtn,
-                              {
-                                backgroundColor: pressed
-                                  ? colors.dangerBorder
-                                  : colors.dangerPillBg,
-                                borderColor: colors.dangerBorder,
-                              },
-                            ]}
-                          >
-                            <Feather
-                              name="trash-2"
-                              size={15}
-                              color={colors.dangerPillInk}
-                            />
-                            <Text
-                              style={[
-                                typography.smallMedium,
-                                { color: colors.dangerPillInk },
-                              ]}
-                            >
-                              Hapus
-                            </Text>
-                          </Pressable>
-                        </View>
-                      ) : (
-                        <View
-                          style={[
-                            styles.confirmBox,
+                      <View style={styles.cardActionsRow}>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Ubah jadwal ${item.title}`}
+                          testID={`recurring-edit-btn-${item.id}`}
+                          onPress={() => openEditModal(item)}
+                          style={({ pressed }) => [
+                            styles.cardActionBtn,
                             {
-                              backgroundColor: colors.ground,
+                              backgroundColor: pressed
+                                ? colors.active
+                                : colors.raised,
                               borderColor: colors.border,
                             },
                           ]}
                         >
+                          <Feather
+                            name="edit-2"
+                            size={15}
+                            color={colors.text}
+                          />
                           <Text
                             style={[
                               typography.smallMedium,
                               { color: colors.text },
                             ]}
                           >
-                            Hapus jadwal &quot;{item.title}&quot;?
+                            Ubah
                           </Text>
-                          <View style={styles.confirmBtnRow}>
-                            <Pressable
-                              accessibilityRole="button"
-                              testID={`recurring-cancel-delete-${item.id}`}
-                              onPress={() => setPendingCardDeleteId(null)}
-                              style={[
-                                styles.confirmSecondaryBtn,
-                                { borderColor: colors.control },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  typography.smallMedium,
-                                  { color: colors.text },
-                                ]}
-                              >
-                                Batal
-                              </Text>
-                            </Pressable>
-                            <Pressable
-                              accessibilityRole="button"
-                              testID={`recurring-confirm-delete-${item.id}`}
-                              disabled={processingId === item.id}
-                              onPress={() => handleDeleteFromCard(item.id)}
-                              style={[
-                                styles.confirmDeleteBtn,
-                                { backgroundColor: '#B91C1C' },
-                              ]}
-                            >
-                              <Text
-                                style={[
-                                  typography.smallMedium,
-                                  { color: '#FFFFFF' },
-                                ]}
-                              >
-                                Ya, hapus
-                              </Text>
-                            </Pressable>
-                          </View>
-                        </View>
-                      )}
+                        </Pressable>
+
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Hapus jadwal ${item.title}`}
+                          testID={`recurring-delete-btn-${item.id}`}
+                          onPress={() => setPendingCardDeleteId(item.id)}
+                          style={({ pressed }) => [
+                            styles.cardActionBtn,
+                            {
+                              backgroundColor: pressed
+                                ? colors.dangerBorder
+                                : colors.dangerPillBg,
+                              borderColor: colors.dangerBorder,
+                            },
+                          ]}
+                        >
+                          <Feather
+                            name="trash-2"
+                            size={15}
+                            color={colors.dangerPillInk}
+                          />
+                          <Text
+                            style={[
+                              typography.smallMedium,
+                              { color: colors.dangerPillInk },
+                            ]}
+                          >
+                            Hapus
+                          </Text>
+                        </Pressable>
+                      </View>
                     </View>
                   );
                 })}
@@ -929,175 +872,96 @@ export default function RecurringTransactionsScreen() {
                   setAmount(val);
                   if (modalError) setModalError('');
                 }}
-                quickAmounts={[10000, 25000, 50000, 100000]}
               />
 
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Kategori{' '}
-                  {type === 'expense' ? 'pengeluaran' : 'pemasukan'}
-                </Text>
-
-                {activeCategories.length === 0 ? (
-                  <View
-                    testID="recurring-empty-categories-prompt"
-                    style={[
-                      styles.emptyCatBox,
+              {activeCategories.length === 0 ? (
+                <View
+                  testID="recurring-empty-categories-prompt"
+                  style={[
+                    styles.emptyCatBox,
+                    {
+                      backgroundColor: colors.ground,
+                      borderColor: colors.border,
+                    },
+                  ]}
+                >
+                  <Text style={[typography.small, { color: colors.muted }]}>
+                    Belum ada kategori{' '}
+                    {type === 'expense' ? 'pengeluaran' : 'pemasukan'}. Buat
+                    kategori dulu sebelum menjadwalkan transaksi.
+                  </Text>
+                  <Pressable
+                    accessibilityRole="button"
+                    testID="recurring-go-categories-btn"
+                    onPress={handleNavigateCategories}
+                    style={({ pressed }) => [
+                      styles.goCategoriesBtn,
                       {
-                        backgroundColor: colors.ground,
-                        borderColor: colors.border,
+                        backgroundColor: colors.primary,
+                        opacity: pressed ? 0.88 : 1,
                       },
                     ]}
                   >
-                    <Text style={[typography.small, { color: colors.muted }]}>
-                      Belum ada kategori{' '}
-                      {type === 'expense' ? 'pengeluaran' : 'pemasukan'}. Buat
-                      kategori dulu sebelum menjadwalkan transaksi.
-                    </Text>
-                    <Pressable
-                      accessibilityRole="button"
-                      testID="recurring-go-categories-btn"
-                      onPress={handleNavigateCategories}
-                      style={({ pressed }) => [
-                        styles.goCategoriesBtn,
-                        {
-                          backgroundColor: colors.primary,
-                          opacity: pressed ? 0.88 : 1,
-                        },
+                    <Feather
+                      name="folder-plus"
+                      size={16}
+                      color={colors.primaryText}
+                    />
+                    <Text
+                      style={[
+                        typography.smallMedium,
+                        styles.primaryBtnText,
+                        { color: colors.primaryText },
                       ]}
                     >
-                      <Feather
-                        name="folder-plus"
-                        size={16}
-                        color={colors.primaryText}
-                      />
-                      <Text
-                        style={[
-                          typography.smallMedium,
-                          styles.primaryBtnText,
-                          { color: colors.primaryText },
-                        ]}
-                      >
-                        Buat kategori
-                      </Text>
-                    </Pressable>
-                  </View>
-                ) : (
-                  <ScrollView
-                    horizontal
-                    showsHorizontalScrollIndicator={false}
-                    contentContainerStyle={styles.categoryScroll}
-                  >
-                    {activeCategories.map((cat) => {
-                      const isSelected = categoryId === cat.id;
-                      const hue =
-                        categoryHues[cat.color_key] ?? categoryHues.cobalt;
-                      return (
-                        <Pressable
-                          key={cat.id}
-                          accessibilityRole="button"
-                          accessibilityState={{ selected: isSelected }}
-                          testID={`recurring-cat-${cat.id}`}
-                          onPress={() => {
-                            setCategoryId(cat.id);
-                            if (modalError) setModalError('');
-                          }}
-                          style={[
-                            styles.catOptionChip,
-                            {
-                              backgroundColor: isSelected
-                                ? colors.primary
-                                : colors.ground,
-                              borderColor: isSelected
-                                ? colors.primary
-                                : colors.border,
-                            },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.catOptionIcon,
-                              { backgroundColor: hue.bg },
-                            ]}
-                          >
-                            <Feather
-                              name={
-                                (cat.icon_name as keyof typeof Feather.glyphMap) ||
-                                'tag'
-                              }
-                              size={14}
-                              color={hue.ink}
-                            />
-                          </View>
-                          <Text
-                            style={[
-                              typography.smallMedium,
-                              {
-                                color: isSelected
-                                  ? colors.primaryText
-                                  : colors.text,
-                              },
-                            ]}
-                          >
-                            {cat.name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-                  </ScrollView>
-                )}
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Frekuensi pengulangan
-                </Text>
-                <View style={styles.freqGrid}>
-                  {FREQUENCY_OPTIONS.map((opt) => {
-                    const selected = frequency === opt.key;
-                    return (
-                      <Pressable
-                        key={opt.key}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected }}
-                        testID={`recurring-freq-${opt.key}`}
-                        onPress={() => setFrequency(opt.key)}
-                        style={[
-                          styles.freqPill,
-                          {
-                            backgroundColor: selected
-                              ? colors.primary
-                              : colors.raised,
-                            borderColor: selected
-                              ? colors.primary
-                              : colors.control,
-                          },
-                        ]}
-                      >
-                        <Text
-                          style={[
-                            typography.smallMedium,
-                            {
-                              color: selected
-                                ? colors.primaryText
-                                : colors.text,
-                              fontFamily: selected
-                                ? fontFamilies.semiBold
-                                : fontFamilies.medium,
-                            },
-                          ]}
-                        >
-                          {opt.label}
-                        </Text>
-                      </Pressable>
-                    );
-                  })}
+                      Buat kategori
+                    </Text>
+                  </Pressable>
                 </View>
+              ) : null}
+
+              <View style={styles.dropdownRow}>
+                {activeCategories.length > 0 ? (
+                  <DropdownField
+                    testID="recurring-category-dropdown"
+                    label={`Kategori ${
+                      type === 'expense' ? 'pengeluaran' : 'pemasukan'
+                    }`}
+                    valueLabel={selectedCategory?.name ?? ''}
+                    placeholder="Pilih kategori"
+                    selectedKey={categoryId ? String(categoryId) : undefined}
+                    modalTitle="Pilih kategori"
+                    options={activeCategories.map((cat) => ({
+                      key: String(cat.id),
+                      label: cat.name,
+                      testID: `recurring-cat-${cat.id}`,
+                    }))}
+                    onSelect={(key) => {
+                      setCategoryId(Number(key));
+                      if (modalError) setModalError('');
+                    }}
+                    style={styles.dropdownCol}
+                  />
+                ) : null}
+
+                <DropdownField
+                  testID="recurring-frequency-dropdown"
+                  label="Frekuensi"
+                  valueLabel={FREQUENCY_LABEL_MAP[frequency]}
+                  selectedKey={frequency}
+                  modalTitle="Frekuensi pengulangan"
+                  options={FREQUENCY_OPTIONS.map((opt) => ({
+                    key: opt.key,
+                    label: opt.label,
+                    testID: `recurring-freq-${opt.key}`,
+                  }))}
+                  onSelect={(key) => setFrequency(key as RecurringFrequency)}
+                  style={styles.dropdownCol}
+                />
               </View>
 
               <DatePickerField
                 label={editingItem ? 'Jatuh tempo berikutnya' : 'Tanggal mulai'}
-                showQuickChips
                 value={scheduleDate}
                 onChange={(val) => {
                   setScheduleDate(val);
@@ -1129,110 +993,97 @@ export default function RecurringTransactionsScreen() {
                 />
               </View>
 
-              {!confirmModalDelete ? (
-                <View style={styles.modalActionRow}>
-                  {editingItem ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Hapus jadwal berulang"
-                      testID="delete-recurring-btn"
-                      disabled={saving}
-                      onPress={() => setConfirmModalDelete(true)}
-                      style={[
-                        styles.deleteBtn,
-                        { backgroundColor: colors.dangerPillBg },
-                      ]}
-                    >
-                      <Feather
-                        name="trash-2"
-                        size={18}
-                        color={colors.dangerPillInk}
-                      />
-                    </Pressable>
-                  ) : null}
-
+              <View style={styles.modalActionRow}>
+                {editingItem ? (
                   <Pressable
                     accessibilityRole="button"
-                    testID="save-recurring-btn"
+                    accessibilityLabel="Hapus jadwal berulang"
+                    testID="delete-recurring-btn"
                     disabled={saving}
-                    onPress={handleSave}
-                    style={({ pressed }) => [
-                      styles.primaryBtn,
-                      {
-                        backgroundColor: colors.primary,
-                        opacity: pressed || saving ? 0.88 : 1,
-                      },
+                    onPress={() => setConfirmModalDelete(true)}
+                    style={[
+                      styles.deleteBtn,
+                      { backgroundColor: colors.dangerPillBg },
                     ]}
                   >
-                    <Text
-                      style={[
-                        typography.bodyMedium,
-                        styles.primaryBtnText,
-                        { color: colors.primaryText },
-                      ]}
-                    >
-                      {saving
-                        ? 'Menyimpan...'
-                        : editingItem
-                        ? 'Simpan perubahan'
-                        : 'Simpan jadwal'}
-                    </Text>
+                    <Feather
+                      name="trash-2"
+                      size={18}
+                      color={colors.dangerPillInk}
+                    />
                   </Pressable>
-                </View>
-              ) : (
-                <View
-                  testID="recurring-confirm-delete-box"
-                  style={[
-                    styles.confirmBox,
+                ) : null}
+
+                <Pressable
+                  accessibilityRole="button"
+                  testID="save-recurring-btn"
+                  disabled={saving}
+                  onPress={handleSave}
+                  style={({ pressed }) => [
+                    styles.primaryBtn,
                     {
-                      backgroundColor: colors.ground,
-                      borderColor: colors.border,
+                      backgroundColor: colors.primary,
+                      opacity: pressed || saving ? 0.88 : 1,
                     },
                   ]}
                 >
-                  <Text style={[typography.smallMedium, { color: colors.text }]}>
-                    Hapus jadwal &quot;{editingItem?.title}&quot;? Transaksi yang
-                    sudah tercatat sebelumnya tidak akan ikut terhapus.
+                  <Text
+                    style={[
+                      typography.bodyMedium,
+                      styles.primaryBtnText,
+                      { color: colors.primaryText },
+                    ]}
+                  >
+                    {saving
+                      ? 'Menyimpan...'
+                      : editingItem
+                      ? 'Simpan perubahan'
+                      : 'Simpan jadwal'}
                   </Text>
-                  <View style={styles.confirmBtnRow}>
-                    <Pressable
-                      accessibilityRole="button"
-                      testID="cancel-delete-recurring-btn"
-                      onPress={() => setConfirmModalDelete(false)}
-                      style={[
-                        styles.confirmSecondaryBtn,
-                        { borderColor: colors.control },
-                      ]}
-                    >
-                      <Text
-                        style={[typography.smallMedium, { color: colors.text }]}
-                      >
-                        Batal
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      testID="confirm-delete-recurring-btn"
-                      disabled={saving}
-                      onPress={handleDeleteFromModal}
-                      style={[
-                        styles.confirmDeleteBtn,
-                        { backgroundColor: '#B91C1C' },
-                      ]}
-                    >
-                      <Text
-                        style={[typography.smallMedium, { color: '#FFFFFF' }]}
-                      >
-                        {saving ? 'Menghapus...' : 'Ya, hapus'}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
+                </Pressable>
+              </View>
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <AppDialog
+        visible={pendingCardDeleteId !== null}
+        testID="recurring-card-delete-dialog"
+        title="Hapus jadwal?"
+        message="Jadwal transaksi berulang ini akan dihapus. Transaksi yang sudah tercatat tidak ikut terhapus."
+        icon="trash-2"
+        tone="danger"
+        showCancel
+        cancelLabel="Batal"
+        confirmLabel="Ya, hapus"
+        cancelTestID="recurring-cancel-delete-btn"
+        confirmTestID="recurring-confirm-delete-btn"
+        confirmLoading={processingId === pendingCardDeleteId}
+        onCancel={() => setPendingCardDeleteId(null)}
+        onConfirm={() => {
+          if (pendingCardDeleteId !== null) {
+            handleDeleteFromCard(pendingCardDeleteId);
+          }
+        }}
+      />
+
+      <AppDialog
+        visible={confirmModalDelete}
+        testID="recurring-modal-delete-dialog"
+        title="Hapus jadwal?"
+        message="Jadwal ini akan dihapus. Transaksi yang sudah tercatat sebelumnya tidak ikut terhapus."
+        icon="trash-2"
+        tone="danger"
+        showCancel
+        cancelLabel="Batal"
+        confirmLabel="Ya, hapus"
+        cancelTestID="cancel-delete-recurring-btn"
+        confirmTestID="confirm-delete-recurring-btn"
+        confirmLoading={saving}
+        onCancel={() => setConfirmModalDelete(false)}
+        onConfirm={handleDeleteFromModal}
+      />
     </View>
   );
 }
@@ -1413,32 +1264,6 @@ const styles = StyleSheet.create({
     gap: 6,
     paddingHorizontal: spacing.space3,
   },
-  confirmBox: {
-    borderWidth: 1,
-    borderRadius: radii.control,
-    padding: spacing.space3,
-    gap: spacing.space3,
-  },
-  confirmBtnRow: {
-    flexDirection: 'row',
-    gap: spacing.space2,
-    justifyContent: 'flex-end',
-  },
-  confirmSecondaryBtn: {
-    minHeight: 44,
-    borderWidth: 1,
-    borderRadius: radii.button,
-    paddingHorizontal: spacing.space4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmDeleteBtn: {
-    minHeight: 44,
-    borderRadius: radii.button,
-    paddingHorizontal: spacing.space4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.45)',
@@ -1496,6 +1321,13 @@ const styles = StyleSheet.create({
   fieldGroup: {
     gap: spacing.space2,
   },
+  dropdownRow: {
+    flexDirection: 'row',
+    gap: spacing.space3,
+  },
+  dropdownCol: {
+    flex: 1,
+  },
   textInput: {
     borderWidth: 1,
     borderRadius: radii.control,
@@ -1518,41 +1350,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: spacing.space4,
     borderRadius: radii.button,
-  },
-  categoryScroll: {
-    flexDirection: 'row',
-    gap: spacing.space2,
-    paddingVertical: spacing.space1,
-  },
-  catOptionChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.space2,
-    borderWidth: 1,
-    borderRadius: radii.control,
-    paddingHorizontal: spacing.space3,
-    paddingVertical: spacing.space2,
-    minHeight: 44,
-  },
-  catOptionIcon: {
-    width: 24,
-    height: 24,
-    borderRadius: radii.badge,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  freqGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.space2,
-  },
-  freqPill: {
-    minHeight: 44,
-    paddingHorizontal: spacing.space4,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   modalActionRow: {
     flexDirection: 'row',

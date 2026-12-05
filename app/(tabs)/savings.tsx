@@ -15,7 +15,9 @@ import { useFocusEffect } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '../../src/context/ThemeContext';
+import { AppDialog } from '../../src/components/AppDialog';
 import { DatePickerField } from '../../src/components/DatePickerField';
+import { DropdownField } from '../../src/components/DropdownField';
 import { EmptyStateView } from '../../src/components/EmptyStateView';
 import { NumericCurrencyInput } from '../../src/components/NumericCurrencyInput';
 import { SavingsGoalCard } from '../../src/components/SavingsGoalCard';
@@ -43,15 +45,18 @@ import type {
   SavingsGoal,
 } from '../../src/types/models';
 
-const SAVINGS_ICONS: Array<keyof typeof Feather.glyphMap> = [
-  'target',
-  'shield',
-  'home',
-  'briefcase',
-  'gift',
-  'heart',
-  'trending-up',
-  'book-open',
+const SAVINGS_ICONS: Array<{
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+}> = [
+  { icon: 'target', label: 'Target' },
+  { icon: 'shield', label: 'Proteksi' },
+  { icon: 'home', label: 'Rumah' },
+  { icon: 'briefcase', label: 'Kerja' },
+  { icon: 'gift', label: 'Hadiah' },
+  { icon: 'heart', label: 'Kesehatan' },
+  { icon: 'trending-up', label: 'Investasi' },
+  { icon: 'book-open', label: 'Pendidikan' },
 ];
 
 export default function SavingsScreen() {
@@ -652,7 +657,6 @@ export default function SavingsScreen() {
                   setTargetAmount(val);
                   if (goalModalError) setGoalModalError('');
                 }}
-                quickAmounts={[50000, 100000, 500000, 1000000]}
               />
 
               {!editingGoal ? (
@@ -756,176 +760,135 @@ export default function SavingsScreen() {
                 <Text style={[typography.smallMedium, { color: colors.text }]}>
                   Warna target
                 </Text>
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.swatchRow}
-                >
-                  {CATEGORY_COLOR_KEYS.map((key) => {
-                    const hue = categoryHues[key];
-                    const selected = key === colorKey;
-                    return (
-                      <Pressable
-                        key={key}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Warna ${hue.label}`}
-                        accessibilityState={{ selected }}
-                        testID={`savings-color-${key}`}
-                        onPress={() => setColorKey(key)}
+                <DropdownField
+                  testID="savings-color-dropdown"
+                  valueLabel={
+                    (categoryHues[colorKey] ?? categoryHues.cobalt).label
+                  }
+                  selectedKey={colorKey}
+                  modalTitle="Pilih warna target"
+                  columns={4}
+                  options={CATEGORY_COLOR_KEYS.map((key) => ({
+                    key,
+                    label: categoryHues[key].label,
+                    testID: `savings-color-${key}`,
+                    leading: (
+                      <View
                         style={[
-                          styles.colorSwatch,
+                          styles.colorSwatchInner,
+                          { backgroundColor: categoryHues[key].ink },
+                        ]}
+                      />
+                    ),
+                  }))}
+                  onSelect={(key) => setColorKey(key as CategoryColorKey)}
+                  triggerLeading={
+                    <View
+                      style={[
+                        styles.triggerSwatch,
+                        {
+                          backgroundColor:
+                            (categoryHues[colorKey] ?? categoryHues.cobalt).bg,
+                          borderColor:
+                            (categoryHues[colorKey] ?? categoryHues.cobalt)
+                              .ink,
+                        },
+                      ]}
+                    >
+                      <View
+                        style={[
+                          styles.colorSwatchInner,
                           {
-                            backgroundColor: hue.bg,
-                            borderColor: selected ? hue.ink : colors.border,
-                            borderWidth: selected ? 2 : 1,
+                            backgroundColor:
+                              (categoryHues[colorKey] ?? categoryHues.cobalt)
+                                .ink,
                           },
                         ]}
-                      >
-                        <View
-                          style={[
-                            styles.colorSwatchInner,
-                            { backgroundColor: hue.ink },
-                          ]}
-                        />
-                      </Pressable>
-                    );
-                  })}
-                </ScrollView>
+                      />
+                    </View>
+                  }
+                />
               </View>
 
               <View style={styles.fieldGroup}>
                 <Text style={[typography.smallMedium, { color: colors.text }]}>
                   Ikon target
                 </Text>
-                <View style={styles.iconGrid}>
-                  {SAVINGS_ICONS.map((ic) => {
-                    const selected = ic === iconName;
-                    return (
-                      <Pressable
-                        key={ic}
-                        accessibilityRole="button"
-                        accessibilityLabel={`Ikon ${ic}`}
-                        accessibilityState={{ selected }}
-                        testID={`savings-icon-${ic}`}
-                        onPress={() => setIconName(ic)}
-                        style={[
-                          styles.iconOption,
-                          {
-                            backgroundColor: selected
-                              ? colors.accentSoft
-                              : colors.ground,
-                            borderColor: selected
-                              ? colors.accent
-                              : colors.border,
-                          },
-                        ]}
-                      >
-                        <Feather
-                          name={ic}
-                          size={18}
-                          color={selected ? colors.accentInk : colors.text}
-                        />
-                      </Pressable>
-                    );
-                  })}
-                </View>
+                <DropdownField
+                  testID="savings-icon-dropdown"
+                  valueLabel={
+                    SAVINGS_ICONS.find((option) => option.icon === iconName)
+                      ?.label ?? iconName
+                  }
+                  selectedKey={iconName}
+                  modalTitle="Pilih ikon target"
+                  columns={4}
+                  options={SAVINGS_ICONS.map((option) => ({
+                    key: option.icon,
+                    label: option.label,
+                    icon: option.icon,
+                    testID: `savings-icon-${option.icon}`,
+                  }))}
+                  onSelect={(key) => setIconName(key)}
+                  triggerLeading={
+                    <Feather
+                      name={iconName as keyof typeof Feather.glyphMap}
+                      size={18}
+                      color={colors.text}
+                    />
+                  }
+                />
               </View>
 
-              {!confirmDeleteGoal ? (
-                <View style={styles.modalActionRow}>
-                  {editingGoal ? (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityLabel="Hapus target tabungan"
-                      testID="delete-savings-goal-btn"
-                      disabled={savingGoal}
-                      onPress={() => setConfirmDeleteGoal(true)}
-                      style={[
-                        styles.deleteBtn,
-                        { backgroundColor: colors.dangerPillBg },
-                      ]}
-                    >
-                      <Feather
-                        name="trash-2"
-                        size={18}
-                        color={colors.dangerPillInk}
-                      />
-                    </Pressable>
-                  ) : null}
-
+              <View style={styles.modalActionRow}>
+                {editingGoal ? (
                   <Pressable
                     accessibilityRole="button"
-                    testID="save-savings-goal-btn"
+                    accessibilityLabel="Hapus target tabungan"
+                    testID="delete-savings-goal-btn"
                     disabled={savingGoal}
-                    onPress={handleSaveGoal}
-                    style={({ pressed }) => [
-                      styles.primaryBtn,
-                      {
-                        backgroundColor: colors.primary,
-                        opacity: pressed || savingGoal ? 0.88 : 1,
-                      },
+                    onPress={() => setConfirmDeleteGoal(true)}
+                    style={[
+                      styles.deleteBtn,
+                      { backgroundColor: colors.dangerPillBg },
                     ]}
                   >
-                    <Text
-                      style={[
-                        typography.bodyMedium,
-                        styles.primaryBtnText,
-                        { color: colors.primaryText },
-                      ]}
-                    >
-                      {savingGoal
-                        ? 'Menyimpan...'
-                        : editingGoal
-                        ? 'Simpan perubahan'
-                        : 'Simpan target'}
-                    </Text>
+                    <Feather
+                      name="trash-2"
+                      size={18}
+                      color={colors.dangerPillInk}
+                    />
                   </Pressable>
-                </View>
-              ) : (
-                <View
-                  testID="savings-confirm-delete-box"
-                  style={[
-                    styles.confirmBox,
+                ) : null}
+
+                <Pressable
+                  accessibilityRole="button"
+                  testID="save-savings-goal-btn"
+                  disabled={savingGoal}
+                  onPress={handleSaveGoal}
+                  style={({ pressed }) => [
+                    styles.primaryBtn,
                     {
-                      backgroundColor: colors.ground,
-                      borderColor: colors.border,
+                      backgroundColor: colors.primary,
+                      opacity: pressed || savingGoal ? 0.88 : 1,
                     },
                   ]}
                 >
-                  <Text style={[typography.smallMedium, { color: colors.text }]}>
-                    Hapus target tabungan &quot;{editingGoal?.name}&quot; beserta seluruh riwayat setornya?
+                  <Text
+                    style={[
+                      typography.bodyMedium,
+                      styles.primaryBtnText,
+                      { color: colors.primaryText },
+                    ]}
+                  >
+                    {savingGoal
+                      ? 'Menyimpan...'
+                      : editingGoal
+                      ? 'Simpan perubahan'
+                      : 'Simpan target'}
                   </Text>
-                  <View style={styles.confirmBtnRow}>
-                    <Pressable
-                      accessibilityRole="button"
-                      testID="cancel-delete-savings-goal-btn"
-                      onPress={() => setConfirmDeleteGoal(false)}
-                      style={[
-                        styles.confirmSecondaryBtn,
-                        { borderColor: colors.control },
-                      ]}
-                    >
-                      <Text style={[typography.smallMedium, { color: colors.text }]}>
-                        Batal
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      accessibilityRole="button"
-                      testID="confirm-delete-savings-goal-btn"
-                      disabled={savingGoal}
-                      onPress={handleDeleteGoal}
-                      style={[
-                        styles.confirmDeleteBtn,
-                        { backgroundColor: '#B91C1C' },
-                      ]}
-                    >
-                      <Text style={[typography.smallMedium, { color: '#FFFFFF' }]}>
-                        {savingGoal ? 'Menghapus...' : 'Ya, hapus'}
-                      </Text>
-                    </Pressable>
-                  </View>
-                </View>
-              )}
+                </Pressable>
+              </View>
 
               {editingGoal ? (
                 <View
@@ -1113,7 +1076,6 @@ export default function SavingsScreen() {
                   setEntryAmount(val);
                   if (entryModalError) setEntryModalError('');
                 }}
-                quickAmounts={[10000, 25000, 50000, 100000]}
               />
 
               <View
@@ -1152,7 +1114,6 @@ export default function SavingsScreen() {
 
               <DatePickerField
                 label="Tanggal"
-                showQuickChips
                 value={entryDate}
                 onChange={(val) => {
                   setEntryDate(val);
@@ -1215,6 +1176,27 @@ export default function SavingsScreen() {
           </View>
         </KeyboardAvoidingView>
       </Modal>
+
+      <AppDialog
+        visible={confirmDeleteGoal}
+        testID="savings-confirm-delete-dialog"
+        title="Hapus target tabungan?"
+        message={
+          editingGoal
+            ? `Target "${editingGoal.name}" beserta seluruh riwayat setornya akan dihapus.`
+            : undefined
+        }
+        icon="trash-2"
+        tone="danger"
+        showCancel
+        cancelLabel="Batal"
+        confirmLabel="Ya, hapus"
+        cancelTestID="cancel-delete-savings-goal-btn"
+        confirmTestID="confirm-delete-savings-goal-btn"
+        confirmLoading={savingGoal}
+        onCancel={() => setConfirmDeleteGoal(false)}
+        onConfirm={handleDeleteGoal}
+      />
     </SafeAreaView>
   );
 }
@@ -1426,37 +1408,19 @@ const styles = StyleSheet.create({
   modeBtnText: {
     fontFamily: fontFamilies.semiBold,
   },
-  swatchRow: {
-    flexDirection: 'row',
-    gap: spacing.space3,
-    paddingVertical: spacing.space1,
-    paddingRight: spacing.space2,
-    alignItems: 'center',
-  },
-  colorSwatch: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.control,
+  triggerSwatch: {
+    width: 28,
+    height: 28,
+    borderRadius: radii.badge,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   colorSwatchInner: {
     width: 20,
     height: 20,
     borderRadius: radii.badge,
-  },
-  iconGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.space2,
-  },
-  iconOption: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.control,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   modalActionRow: {
     flexDirection: 'row',
@@ -1485,32 +1449,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: spacing.space4,
     marginTop: spacing.space1,
-  },
-  confirmBox: {
-    borderWidth: 1,
-    borderRadius: radii.control,
-    padding: spacing.space3,
-    gap: spacing.space3,
-  },
-  confirmBtnRow: {
-    flexDirection: 'row',
-    gap: spacing.space2,
-    justifyContent: 'flex-end',
-  },
-  confirmSecondaryBtn: {
-    minHeight: 44,
-    borderWidth: 1,
-    borderRadius: radii.button,
-    paddingHorizontal: spacing.space4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  confirmDeleteBtn: {
-    minHeight: 44,
-    borderRadius: radii.button,
-    paddingHorizontal: spacing.space4,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   entriesSection: {
     borderTopWidth: 1,

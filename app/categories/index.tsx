@@ -8,6 +8,8 @@ import {
   View,
 } from 'react-native';
 import { Feather } from '@expo/vector-icons';
+import { AppDialog } from '../../src/components/AppDialog';
+import { DropdownField } from '../../src/components/DropdownField';
 import { useAppTheme } from '../../src/context/ThemeContext';
 import {
   createCategory,
@@ -24,19 +26,22 @@ import type {
   TransactionType,
 } from '../../src/types/models';
 
-const ICON_OPTIONS: Array<keyof typeof Feather.glyphMap> = [
-  'tag',
-  'coffee',
-  'shopping-bag',
-  'truck',
-  'zap',
-  'film',
-  'book-open',
-  'briefcase',
-  'gift',
-  'trending-up',
-  'home',
-  'heart',
+const ICON_OPTIONS: Array<{
+  icon: keyof typeof Feather.glyphMap;
+  label: string;
+}> = [
+  { icon: 'tag', label: 'Label' },
+  { icon: 'coffee', label: 'Kopi' },
+  { icon: 'shopping-bag', label: 'Belanja' },
+  { icon: 'truck', label: 'Transportasi' },
+  { icon: 'zap', label: 'Listrik' },
+  { icon: 'film', label: 'Hiburan' },
+  { icon: 'book-open', label: 'Buku' },
+  { icon: 'briefcase', label: 'Kerja' },
+  { icon: 'gift', label: 'Hadiah' },
+  { icon: 'trending-up', label: 'Investasi' },
+  { icon: 'home', label: 'Rumah' },
+  { icon: 'heart', label: 'Kesehatan' },
 ];
 
 export default function CategoriesScreen() {
@@ -50,6 +55,9 @@ export default function CategoriesScreen() {
   const [iconName, setIconName] = useState<string>('tag');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [infoMessage, setInfoMessage] = useState<string>('');
+  const [deleteTarget, setDeleteTarget] = useState<CategoryWithCount | null>(
+    null
+  );
 
   const activePreviewHue = categoryHues[colorKey] ?? categoryHues.cobalt;
 
@@ -242,31 +250,6 @@ export default function CategoriesScreen() {
           </View>
         ) : null}
 
-        {infoMessage ? (
-          <View
-            testID="category-info-banner"
-            style={[
-              styles.banner,
-              { backgroundColor: colors.positivePillBg },
-            ]}
-          >
-            <Feather
-              name="check-circle"
-              size={16}
-              color={colors.positivePillInk}
-            />
-            <Text
-              style={[
-                typography.smallMedium,
-                styles.bannerText,
-                { color: colors.positivePillInk },
-              ]}
-            >
-              {infoMessage}
-            </Text>
-          </View>
-        ) : null}
-
         <View
           style={[
             styles.formCard,
@@ -304,73 +287,75 @@ export default function CategoriesScreen() {
             <Text style={[typography.smallMedium, { color: colors.text }]}>
               Warna ubin kategori
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.swatchRow}
-            >
-              {CATEGORY_COLOR_KEYS.map((key) => {
-                const hue = categoryHues[key];
-                const selected = key === colorKey;
-                return (
-                  <Pressable
-                    key={key}
-                    accessibilityRole="button"
-                    testID={`color-swatch-${key}`}
-                    onPress={() => setColorKey(key)}
+            <DropdownField
+              testID="category-color-dropdown"
+              valueLabel={activePreviewHue.label}
+              selectedKey={colorKey}
+              modalTitle="Pilih warna ubin"
+              columns={4}
+              options={CATEGORY_COLOR_KEYS.map((key) => ({
+                key,
+                label: categoryHues[key].label,
+                testID: `color-swatch-${key}`,
+                leading: (
+                  <View
                     style={[
-                      styles.colorSwatch,
-                      {
-                        backgroundColor: hue.bg,
-                        borderColor: selected ? hue.ink : colors.border,
-                        borderWidth: selected ? 2 : 1,
-                      },
+                      styles.colorSwatchInner,
+                      { backgroundColor: categoryHues[key].ink },
                     ]}
-                  >
-                    <View
-                      style={[
-                        styles.colorSwatchInner,
-                        { backgroundColor: hue.ink },
-                      ]}
-                    />
-                  </Pressable>
-                );
-              })}
-            </ScrollView>
+                  />
+                ),
+              }))}
+              onSelect={(key) => setColorKey(key as CategoryColorKey)}
+              triggerLeading={
+                <View
+                  style={[
+                    styles.triggerSwatch,
+                    {
+                      backgroundColor: activePreviewHue.bg,
+                      borderColor: activePreviewHue.ink,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.colorSwatchInner,
+                      { backgroundColor: activePreviewHue.ink },
+                    ]}
+                  />
+                </View>
+              }
+            />
           </View>
 
           <View style={styles.fieldGroup}>
             <Text style={[typography.smallMedium, { color: colors.text }]}>
               Ikon
             </Text>
-            <View style={styles.iconRow}>
-              {ICON_OPTIONS.map((ic) => {
-                const selected = ic === iconName;
-                return (
-                  <Pressable
-                    key={ic}
-                    accessibilityRole="button"
-                    testID={`icon-option-${ic}`}
-                    onPress={() => setIconName(ic)}
-                    style={[
-                      styles.iconOption,
-                      {
-                        backgroundColor: selected
-                          ? colors.accentSoft
-                          : colors.ground,
-                        borderColor: selected ? colors.accent : colors.border,
-                      },
-                    ]}
-                  >
-                    <Feather
-                      name={ic}
-                      size={18}
-                      color={selected ? colors.accentInk : colors.text}
-                    />
-                  </Pressable>
-                );
-              })}
-            </View>
+            <DropdownField
+              testID="category-icon-dropdown"
+              valueLabel={
+                ICON_OPTIONS.find((option) => option.icon === iconName)?.label ??
+                iconName
+              }
+              selectedKey={iconName}
+              modalTitle="Pilih ikon kategori"
+              columns={4}
+              options={ICON_OPTIONS.map((option) => ({
+                key: option.icon,
+                label: option.label,
+                icon: option.icon,
+                testID: `icon-option-${option.icon}`,
+              }))}
+              onSelect={(key) => setIconName(key)}
+              triggerLeading={
+                <Feather
+                  name={(iconName as keyof typeof Feather.glyphMap) || 'tag'}
+                  size={18}
+                  color={colors.text}
+                />
+              }
+            />
           </View>
 
           <View style={styles.previewGroup}>
@@ -532,7 +517,7 @@ export default function CategoriesScreen() {
                     <Pressable
                       accessibilityRole="button"
                       testID={`delete-category-${cat.id}`}
-                      onPress={() => handleDelete(cat)}
+                      onPress={() => setDeleteTarget(cat)}
                       style={[
                         styles.iconActionBtn,
                         { backgroundColor: colors.dangerPillBg },
@@ -550,6 +535,44 @@ export default function CategoriesScreen() {
             })
           )}
         </View>
+
+        <AppDialog
+          visible={Boolean(infoMessage)}
+          testID="category-info-banner"
+          title="Berhasil"
+          message={infoMessage}
+          icon="check-circle"
+          tone="success"
+          confirmLabel="Mengerti"
+          confirmTestID="category-info-confirm-btn"
+          onConfirm={() => setInfoMessage('')}
+          onCancel={() => setInfoMessage('')}
+        />
+
+        <AppDialog
+          visible={deleteTarget !== null}
+          testID="category-delete-dialog"
+          title="Hapus kategori?"
+          message={
+            deleteTarget
+              ? `Kategori "${deleteTarget.name}" akan dihapus permanen. Transaksi yang memakainya tidak ikut terhapus.`
+              : undefined
+          }
+          icon="trash-2"
+          tone="danger"
+          confirmLabel="Hapus"
+          confirmTestID="confirm-delete-category-btn"
+          cancelTestID="cancel-delete-category-btn"
+          showCancel
+          onCancel={() => setDeleteTarget(null)}
+          onConfirm={() => {
+            const target = deleteTarget;
+            setDeleteTarget(null);
+            if (target) {
+              handleDelete(target);
+            }
+          }}
+        />
       </View>
     </ScrollView>
   );
@@ -610,39 +633,19 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.space3,
     minHeight: metrics.secondaryButtonHeight,
   },
-  swatchRow: {
-    flexDirection: 'row',
-    gap: spacing.space3,
-    paddingVertical: spacing.space1,
-    paddingRight: spacing.space4,
-    alignItems: 'center',
-  },
-  colorSwatch: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.control,
+  triggerSwatch: {
+    width: 28,
+    height: 28,
+    borderRadius: radii.badge,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    flexShrink: 0,
   },
   colorSwatchInner: {
     width: 20,
     height: 20,
     borderRadius: radii.badge,
-  },
-  iconRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.space2,
-  },
-  iconOption: {
-    width: 44,
-    height: 44,
-    minWidth: 44,
-    minHeight: 44,
-    borderRadius: radii.control,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   previewGroup: {
     gap: spacing.space2,
