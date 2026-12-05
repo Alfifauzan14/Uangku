@@ -36,8 +36,6 @@ export interface DropdownFieldProps {
   triggerLeading?: React.ReactNode;
   /** Maximum height of the inline option panel before it scrolls. */
   maxPanelHeight?: number;
-  /** Expand the trigger to full row width while the panel is open. */
-  expandWhenOpen?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -58,7 +56,6 @@ export function DropdownField({
   columns = 1,
   triggerLeading,
   maxPanelHeight = 260,
-  expandWhenOpen = false,
   style,
 }: DropdownFieldProps) {
   const { colors } = useAppTheme();
@@ -79,13 +76,7 @@ export function DropdownField({
   }
 
   return (
-    <View
-      style={[
-        styles.wrapper,
-        style,
-        expandWhenOpen && open ? styles.wrapperExpanded : null,
-      ]}
-    >
+    <View style={[styles.wrapper, style]}>
       {label ? (
         <Text style={[typography.smallMedium, styles.fieldLabel, { color: colors.text }]}>
           {label}
@@ -298,14 +289,6 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
     minWidth: 0,
     gap: spacing.space2,
-  },
-  wrapperExpanded: {
-    width: '100%',
-    maxWidth: '100%',
-    flexBasis: '100%',
-    flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 0,
   },
   fieldLabel: {
     flexShrink: 1,
