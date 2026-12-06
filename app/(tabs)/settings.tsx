@@ -1,10 +1,8 @@
 import React, { useState } from 'react';
 import {
-  Modal,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
   View,
 } from 'react-native';
@@ -14,8 +12,12 @@ import { Feather } from '@expo/vector-icons';
 import { useAppLock } from '../../src/context/LockContext';
 import { useAppTheme } from '../../src/context/ThemeContext';
 import { AppDialog } from '../../src/components/AppDialog';
-import { MonthSelectorBar } from '../../src/components/MonthSelectorBar';
-import { PinKeypad } from '../../src/components/PinKeypad';
+import {
+  PinSetupModal,
+  type PinModalMode,
+} from '../../src/components/settings/PinSetupModal';
+import { SettingsExportCard } from '../../src/components/settings/SettingsExportCard';
+import { SettingsSecurityCard } from '../../src/components/settings/SettingsSecurityCard';
 import { metrics, radii, spacing } from '../../src/theme/spacing';
 import { typography } from '../../src/theme/typography';
 import { getCurrentMonthYear } from '../../src/utils/date';
@@ -51,9 +53,7 @@ export default function SettingsScreen() {
   const [recoveryCode, setRecoveryCode] = useState<string>('');
 
   // PIN Setup / Change modal state
-  const [pinModalMode, setPinModalMode] = useState<
-    'none' | 'setup' | 'change_old' | 'change_new' | 'disable'
-  >('none');
+  const [pinModalMode, setPinModalMode] = useState<PinModalMode>('none');
   const [tempOldPin, setTempOldPin] = useState<string>('');
   const [pinModalError, setPinModalError] = useState<string>('');
 
@@ -339,245 +339,29 @@ export default function SettingsScreen() {
             </Pressable>
           </View>
 
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.sectionTitleRow}>
-              <View
-                style={[
-                  styles.sectionIconCircle,
-                  { backgroundColor: colors.raised },
-                ]}
-              >
-                <Feather name="file-text" size={18} color={colors.accent} />
-              </View>
-              <View style={styles.cardHeaderCol}>
-                <Text style={[typography.section, { color: colors.text }]}>
-                  Ekspor laporan bulanan
-                </Text>
-                <Text style={[typography.small, { color: colors.muted }]}>
-                  Pilih periode bulan dan simpan atau bagikan laporan keuangan Anda
-                </Text>
-              </View>
-            </View>
+          <SettingsExportCard
+            exportMonth={exportMonth}
+            exporting={exporting}
+            onChangeMonth={setExportMonth}
+            onExportCsv={handleExportCsv}
+            onExportPdf={handleExportPdf}
+          />
 
-            <MonthSelectorBar
-              monthYear={exportMonth}
-              onChangeMonthYear={setExportMonth}
-            />
-
-            <View style={styles.exportButtonsRow}>
-              <Pressable
-                accessibilityRole="button"
-                testID="export-csv-btn"
-                disabled={exporting}
-                onPress={handleExportCsv}
-                style={({ pressed }) => [
-                  styles.exportBtn,
-                  {
-                    backgroundColor: colors.raised,
-                    borderColor: colors.border,
-                    opacity: pressed || exporting ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <Feather name="file-text" size={18} color={colors.text} />
-                <Text
-                  style={[typography.smallMedium, { color: colors.text }]}
-                >
-                  Ekspor CSV
-                </Text>
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                testID="export-pdf-btn"
-                disabled={exporting}
-                onPress={handleExportPdf}
-                style={({ pressed }) => [
-                  styles.exportBtn,
-                  {
-                    backgroundColor: colors.primary,
-                    borderColor: colors.primary,
-                    opacity: pressed || exporting ? 0.88 : 1,
-                  },
-                ]}
-              >
-                <Feather
-                  name="printer"
-                  size={18}
-                  color={colors.primaryText}
-                />
-                <Text
-                  style={[
-                    typography.smallMedium,
-                    { color: colors.primaryText },
-                  ]}
-                >
-                  Cetak / PDF
-                </Text>
-              </Pressable>
-            </View>
-          </View>
-
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.sectionTitleRow}>
-              <View
-                style={[
-                  styles.sectionIconCircle,
-                  { backgroundColor: colors.raised },
-                ]}
-              >
-                <Feather name="shield" size={18} color={colors.accent} />
-              </View>
-              <View style={styles.cardHeaderCol}>
-                <Text style={[typography.section, { color: colors.text }]}>
-                  Keamanan & privasi
-                </Text>
-                <Text style={[typography.meta, { color: colors.muted }]}>
-                  Proteksi akses catatan keuangan lokal
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.switchRow}>
-              <View style={styles.switchInfo}>
-                <Text
-                  style={[typography.bodyMedium, { color: colors.text }]}
-                >
-                  Kunci aplikasi dengan PIN
-                </Text>
-                <Text style={[typography.meta, { color: colors.muted }]}>
-                  {isPinSet
-                    ? 'PIN aktif. Aplikasi akan terkunci saat dibuka.'
-                    : 'Aplikasi belum diamankan dengan kode PIN.'}
-                </Text>
-              </View>
-
-              <Switch
-                testID="pin-lock-switch"
-                value={isPinSet}
-                onValueChange={(val) => {
-                  if (val) {
-                    setPinModalMode('setup');
-                  } else {
-                    setPinModalMode('disable');
-                  }
-                }}
-                trackColor={{ false: colors.control, true: colors.primary }}
-                thumbColor={isPinSet ? colors.primaryText : colors.surface}
-              />
-            </View>
-
-            {isPinSet ? (
-              <View style={styles.securitySubActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  testID="change-pin-btn"
-                  onPress={() => setPinModalMode('change_old')}
-                  style={({ pressed }) => [
-                    styles.actionRowBtn,
-                    {
-                      backgroundColor: colors.raised,
-                      borderColor: colors.border,
-                      opacity: pressed ? 0.88 : 1,
-                    },
-                  ]}
-                >
-                  <View style={styles.actionBtnLeft}>
-                    <Feather name="key" size={18} color={colors.text} />
-                    <Text
-                      numberOfLines={1}
-                      style={[typography.bodyMedium, { color: colors.text }]}
-                    >
-                      Ubah kode PIN
-                    </Text>
-                  </View>
-                  <Feather name="chevron-right" size={18} color={colors.muted} />
-                </Pressable>
-
-                <Pressable
-                  accessibilityRole="button"
-                  testID="lock-now-btn"
-                  onPress={lockApp}
-                  style={({ pressed }) => [
-                    styles.actionRowBtn,
-                    {
-                      backgroundColor: colors.raised,
-                      borderColor: colors.border,
-                      opacity: pressed ? 0.88 : 1,
-                    },
-                  ]}
-                >
-                  <View style={styles.actionBtnLeft}>
-                    <Feather name="lock" size={18} color={colors.text} />
-                    <Text
-                      numberOfLines={1}
-                      style={[typography.bodyMedium, { color: colors.text }]}
-                    >
-                      Kunci aplikasi sekarang
-                    </Text>
-                  </View>
-                  <Feather name="chevron-right" size={18} color={colors.muted} />
-                </Pressable>
-              </View>
-            ) : null}
-
-            {isPinSet && isBiometricSupported ? (
-              <View
-                style={[
-                  styles.switchRow,
-                  styles.subSwitchRow,
-                  { borderTopColor: colors.rule },
-                ]}
-              >
-                <View style={styles.switchInfo}>
-                  <Text
-                    style={[typography.bodyMedium, { color: colors.text }]}
-                  >
-                    Buka kunci dengan Biometrik
-                  </Text>
-                  <Text style={[typography.meta, { color: colors.muted }]}>
-                    Gunakan sensor sidik jari atau wajah
-                  </Text>
-                </View>
-
-                <Switch
-                  testID="biometric-switch"
-                  value={isBiometricEnabled}
-                  onValueChange={async (val) => {
-                    try {
-                      await toggleBiometric(val);
-                    } catch (err) {
-                      setAlert({
-                        title: 'Biometrik gagal',
-                        message:
-                          err instanceof Error
-                            ? err.message
-                            : 'Gagal mengubah pengaturan biometrik.',
-                        tone: 'danger',
-                      });
-                    }
-                  }}
-                  trackColor={{
-                    false: colors.control,
-                    true: colors.primary,
-                  }}
-                  thumbColor={
-                    isBiometricEnabled ? colors.primaryText : colors.surface
-                  }
-                />
-              </View>
-            ) : null}
-          </View>
+          <SettingsSecurityCard
+            isPinSet={isPinSet}
+            isBiometricSupported={isBiometricSupported}
+            isBiometricEnabled={isBiometricEnabled}
+            onOpenPinModal={setPinModalMode}
+            onLockNow={lockApp}
+            onToggleBiometric={toggleBiometric}
+            onBiometricError={(message) =>
+              setAlert({
+                title: 'Biometrik gagal',
+                message,
+                tone: 'danger',
+              })
+            }
+          />
 
           <View
             style={[
@@ -599,7 +383,7 @@ export default function SettingsScreen() {
                   Tentang Uangku
                 </Text>
                 <Text style={[typography.meta, { color: colors.muted }]}>
-                  Versi 1.0.0 (100% Offline Aplikasi Mobile Mandiri)
+                  Versi 1.0.1 (100% Offline Aplikasi Mobile Mandiri)
                 </Text>
               </View>
             </View>
@@ -611,53 +395,12 @@ export default function SettingsScreen() {
         </View>
       </ScrollView>
 
-      <Modal
-        visible={pinModalMode !== 'none'}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setPinModalMode('none')}
-      >
-        <View style={styles.modalOverlay}>
-          <Pressable
-            style={styles.modalBackdrop}
-            onPress={() => setPinModalMode('none')}
-          />
-          <View
-            style={[
-              styles.modalCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={[typography.section, { color: colors.text }]}>
-                {pinModalMode === 'setup'
-                  ? 'Atur PIN 6 Digit Baru'
-                  : pinModalMode === 'change_old'
-                  ? 'Masukkan PIN Lama (6 Digit)'
-                  : pinModalMode === 'change_new'
-                  ? 'Masukkan PIN Baru (6 Digit)'
-                  : 'Konfirmasi PIN untuk Nonaktifkan'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                testID="close-pin-modal-btn"
-                onPress={() => setPinModalMode('none')}
-                style={styles.modalCloseBtn}
-              >
-                <Feather name="x" size={20} color={colors.text} />
-              </Pressable>
-            </View>
-
-            <PinKeypad
-              testID="settings-pin-keypad"
-              pinLength={6}
-              onComplete={handlePinAction}
-              errorMessage={pinModalError}
-              resetKey={pinModalMode}
-            />
-          </View>
-        </View>
-      </Modal>
+      <PinSetupModal
+        mode={pinModalMode}
+        errorMessage={pinModalError}
+        onClose={() => setPinModalMode('none')}
+        onComplete={handlePinAction}
+      />
 
       <AppDialog
         visible={alert !== null}
@@ -775,70 +518,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: spacing.space3,
     flex: 1,
-  },
-  exportButtonsRow: {
-    flexDirection: 'row',
-    gap: spacing.space3,
-  },
-  exportBtn: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.space2,
-    borderWidth: 1,
-    borderRadius: radii.pill,
-    minHeight: metrics.secondaryButtonHeight,
-    paddingHorizontal: spacing.space3,
-  },
-  switchRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.space3,
-  },
-  subSwitchRow: {
-    paddingTop: spacing.space3,
-    borderTopWidth: 1,
-  },
-  switchInfo: {
-    flex: 1,
-    gap: 2,
-  },
-  securitySubActions: {
-    flexDirection: 'column',
-    gap: spacing.space2,
-    width: '100%',
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.space4,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFill,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 420,
-    borderWidth: 1,
-    borderRadius: radii.card,
-    padding: spacing.space5,
-    gap: spacing.space3,
-    elevation: 6,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  modalCloseBtn: {
-    width: 44,
-    height: 44,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   recoveryCodeBox: {
     borderWidth: 1,
