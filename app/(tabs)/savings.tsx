@@ -1,14 +1,9 @@
 import React, { useCallback, useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 import { useFocusEffect } from 'expo-router';
@@ -16,11 +11,10 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '../../src/context/ThemeContext';
 import { AppDialog } from '../../src/components/AppDialog';
-import { DatePickerField } from '../../src/components/DatePickerField';
-import { DropdownField } from '../../src/components/DropdownField';
 import { EmptyStateView } from '../../src/components/EmptyStateView';
-import { NumericCurrencyInput } from '../../src/components/NumericCurrencyInput';
+import { SavingsEntryFormModal } from '../../src/components/savings/SavingsEntryFormModal';
 import { SavingsGoalCard } from '../../src/components/SavingsGoalCard';
+import { SavingsGoalFormModal } from '../../src/components/savings/SavingsGoalFormModal';
 import {
   addSavingsEntry,
   createSavingsGoal,
@@ -29,15 +23,10 @@ import {
   getSavingsGoals,
   updateSavingsGoal,
 } from '../../src/db/repositories/savingsRepo';
-import { CATEGORY_COLOR_KEYS } from '../../src/theme/colors';
 import { metrics, radii, spacing } from '../../src/theme/spacing';
 import { fontFamilies, typography } from '../../src/theme/typography';
 import { formatRupiah } from '../../src/utils/currency';
-import {
-  formatShortDateId,
-  getTodayDateString,
-  isValidDateString,
-} from '../../src/utils/date';
+import { getTodayDateString, isValidDateString } from '../../src/utils/date';
 import type {
   CategoryColorKey,
   SavingsAction,
@@ -45,22 +34,8 @@ import type {
   SavingsGoal,
 } from '../../src/types/models';
 
-const SAVINGS_ICONS: Array<{
-  icon: keyof typeof Feather.glyphMap;
-  label: string;
-}> = [
-  { icon: 'target', label: 'Target' },
-  { icon: 'shield', label: 'Proteksi' },
-  { icon: 'home', label: 'Rumah' },
-  { icon: 'briefcase', label: 'Kerja' },
-  { icon: 'gift', label: 'Hadiah' },
-  { icon: 'heart', label: 'Kesehatan' },
-  { icon: 'trending-up', label: 'Investasi' },
-  { icon: 'book-open', label: 'Pendidikan' },
-];
-
 export default function SavingsScreen() {
-  const { colors, categoryHues } = useAppTheme();
+  const { colors } = useAppTheme();
 
   const [goals, setGoals] = useState<SavingsGoal[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
@@ -554,628 +529,67 @@ export default function SavingsScreen() {
         </View>
       </ScrollView>
 
-      <Modal
+      <SavingsGoalFormModal
         visible={goalModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={closeGoalModal}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
-          <Pressable style={styles.modalBackdrop} onPress={closeGoalModal} />
-          <View
-            testID="savings-goal-modal"
-            style={[
-              styles.modalCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={[typography.section, { color: colors.text }]}>
-                {editingGoal ? 'Ubah target tabungan' : 'Target tabungan baru'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Tutup modal target tabungan"
-                testID="close-savings-goal-modal-btn"
-                onPress={closeGoalModal}
-                style={({ pressed }) => [
-                  styles.modalCloseBtn,
-                  {
-                    backgroundColor: pressed ? colors.raised : colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Feather name="x" size={18} color={colors.text} />
-              </Pressable>
-            </View>
+        editingGoal={editingGoal}
+        goalName={goalName}
+        targetAmount={targetAmount}
+        initialAmount={initialAmount}
+        defaultAffectBalance={defaultAffectBalance}
+        deadline={deadline}
+        colorKey={colorKey}
+        iconName={iconName}
+        goalModalError={goalModalError}
+        savingGoal={savingGoal}
+        entriesLoading={entriesLoading}
+        goalEntries={goalEntries}
+        onClose={closeGoalModal}
+        onChangeGoalName={(val) => {
+          setGoalName(val);
+          if (goalModalError) setGoalModalError('');
+        }}
+        onChangeTargetAmount={(val) => {
+          setTargetAmount(val);
+          if (goalModalError) setGoalModalError('');
+        }}
+        onChangeInitialAmount={(val) => {
+          setInitialAmount(val);
+          if (goalModalError) setGoalModalError('');
+        }}
+        onChangeDefaultAffectBalance={setDefaultAffectBalance}
+        onChangeDeadline={(val) => {
+          setDeadline(val);
+          if (goalModalError) setGoalModalError('');
+        }}
+        onChangeColorKey={setColorKey}
+        onChangeIconName={setIconName}
+        onRequestDelete={() => setConfirmDeleteGoal(true)}
+        onSave={handleSaveGoal}
+      />
 
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.modalScrollContent}
-            >
-              {goalModalError ? (
-                <View
-                  testID="savings-goal-modal-error"
-                  style={[
-                    styles.errorBanner,
-                    { backgroundColor: colors.dangerPillBg },
-                  ]}
-                >
-                  <Feather
-                    name="alert-circle"
-                    size={16}
-                    color={colors.dangerPillInk}
-                  />
-                  <Text
-                    style={[
-                      typography.smallMedium,
-                      styles.errorText,
-                      { color: colors.dangerPillInk },
-                    ]}
-                  >
-                    {goalModalError}
-                  </Text>
-                </View>
-              ) : null}
-
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Nama target
-                </Text>
-                <TextInput
-                  testID="savings-name-input"
-                  value={goalName}
-                  onChangeText={(val) => {
-                    setGoalName(val);
-                    if (goalModalError) setGoalModalError('');
-                  }}
-                  placeholder="Contoh: Dana Darurat"
-                  placeholderTextColor={colors.faint}
-                  maxLength={60}
-                  style={[
-                    typography.body,
-                    styles.textInput,
-                    {
-                      backgroundColor: colors.ground,
-                      borderColor: colors.control,
-                      color: colors.text,
-                    },
-                  ]}
-                />
-              </View>
-
-              <NumericCurrencyInput
-                testID="savings-target-input"
-                label="Target nominal"
-                value={targetAmount}
-                onChangeValue={(val) => {
-                  setTargetAmount(val);
-                  if (goalModalError) setGoalModalError('');
-                }}
-              />
-
-              {!editingGoal ? (
-                <NumericCurrencyInput
-                  testID="savings-initial-input"
-                  label="Saldo awal (opsional)"
-                  value={initialAmount}
-                  onChangeValue={(val) => {
-                    setInitialAmount(val);
-                    if (goalModalError) setGoalModalError('');
-                  }}
-                />
-              ) : null}
-
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Mode saldo bawaan
-                </Text>
-                <View
-                  style={[
-                    styles.modeSegment,
-                    { backgroundColor: colors.raised, borderColor: colors.border },
-                  ]}
-                >
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: defaultAffectBalance }}
-                    testID="savings-mode-affect"
-                    onPress={() => setDefaultAffectBalance(true)}
-                    style={[
-                      styles.modeBtn,
-                      defaultAffectBalance && {
-                        backgroundColor: colors.primary,
-                      },
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        typography.meta,
-                        styles.modeBtnText,
-                        {
-                          color: defaultAffectBalance
-                            ? colors.primaryText
-                            : colors.muted,
-                        },
-                      ]}
-                    >
-                      Potong Saldo Utama
-                    </Text>
-                  </Pressable>
-
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: !defaultAffectBalance }}
-                    testID="savings-mode-separate"
-                    onPress={() => setDefaultAffectBalance(false)}
-                    style={[
-                      styles.modeBtn,
-                      !defaultAffectBalance && {
-                        backgroundColor: colors.primary,
-                      },
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        typography.meta,
-                        styles.modeBtnText,
-                        {
-                          color: !defaultAffectBalance
-                            ? colors.primaryText
-                            : colors.muted,
-                        },
-                      ]}
-                    >
-                      Pelacak Terpisah
-                    </Text>
-                  </Pressable>
-                </View>
-                <Text style={[typography.meta, { color: colors.muted }]}>
-                  {defaultAffectBalance
-                    ? 'Setor akan mengurangi Saldo Utama dan Tarik mengembalikannya ke Saldo Utama.'
-                    : 'Progres target dicatat terpisah tanpa mengubah Saldo Utama bulanan.'}
-                </Text>
-              </View>
-
-              <DatePickerField
-                label="Target tanggal (opsional)"
-                placeholder="Pilih tanggal target"
-                allowClear
-                value={deadline}
-                onChange={(val) => {
-                  setDeadline(val);
-                  if (goalModalError) setGoalModalError('');
-                }}
-                testID="savings-deadline-picker"
-              />
-
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Warna target
-                </Text>
-                <DropdownField
-                  testID="savings-color-dropdown"
-                  valueLabel={
-                    (categoryHues[colorKey] ?? categoryHues.cobalt).label
-                  }
-                  selectedKey={colorKey}
-                  modalTitle="Pilih warna target"
-                  columns={4}
-                  options={CATEGORY_COLOR_KEYS.map((key) => ({
-                    key,
-                    label: categoryHues[key].label,
-                    testID: `savings-color-${key}`,
-                    leading: (
-                      <View
-                        style={[
-                          styles.colorSwatchInner,
-                          { backgroundColor: categoryHues[key].ink },
-                        ]}
-                      />
-                    ),
-                  }))}
-                  onSelect={(key) => setColorKey(key as CategoryColorKey)}
-                  triggerLeading={
-                    <View
-                      style={[
-                        styles.triggerSwatch,
-                        {
-                          backgroundColor:
-                            (categoryHues[colorKey] ?? categoryHues.cobalt).bg,
-                          borderColor:
-                            (categoryHues[colorKey] ?? categoryHues.cobalt)
-                              .ink,
-                        },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.colorSwatchInner,
-                          {
-                            backgroundColor:
-                              (categoryHues[colorKey] ?? categoryHues.cobalt)
-                                .ink,
-                          },
-                        ]}
-                      />
-                    </View>
-                  }
-                />
-              </View>
-
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Ikon target
-                </Text>
-                <DropdownField
-                  testID="savings-icon-dropdown"
-                  valueLabel={
-                    SAVINGS_ICONS.find((option) => option.icon === iconName)
-                      ?.label ?? iconName
-                  }
-                  selectedKey={iconName}
-                  modalTitle="Pilih ikon target"
-                  columns={4}
-                  options={SAVINGS_ICONS.map((option) => ({
-                    key: option.icon,
-                    label: option.label,
-                    icon: option.icon,
-                    testID: `savings-icon-${option.icon}`,
-                  }))}
-                  onSelect={(key) => setIconName(key)}
-                  triggerLeading={
-                    <Feather
-                      name={iconName as keyof typeof Feather.glyphMap}
-                      size={18}
-                      color={colors.text}
-                    />
-                  }
-                />
-              </View>
-
-              <View style={styles.modalActionRow}>
-                {editingGoal ? (
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Hapus target tabungan"
-                    testID="delete-savings-goal-btn"
-                    disabled={savingGoal}
-                    onPress={() => setConfirmDeleteGoal(true)}
-                    style={[
-                      styles.deleteBtn,
-                      { backgroundColor: colors.dangerPillBg },
-                    ]}
-                  >
-                    <Feather
-                      name="trash-2"
-                      size={18}
-                      color={colors.dangerPillInk}
-                    />
-                  </Pressable>
-                ) : null}
-
-                <Pressable
-                  accessibilityRole="button"
-                  testID="save-savings-goal-btn"
-                  disabled={savingGoal}
-                  onPress={handleSaveGoal}
-                  style={({ pressed }) => [
-                    styles.primaryBtn,
-                    {
-                      backgroundColor: colors.primary,
-                      opacity: pressed || savingGoal ? 0.88 : 1,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      typography.bodyMedium,
-                      styles.primaryBtnText,
-                      { color: colors.primaryText },
-                    ]}
-                  >
-                    {savingGoal
-                      ? 'Menyimpan...'
-                      : editingGoal
-                      ? 'Simpan perubahan'
-                      : 'Simpan target'}
-                  </Text>
-                </Pressable>
-              </View>
-
-              {editingGoal ? (
-                <View
-                  style={[
-                    styles.entriesSection,
-                    { borderTopColor: colors.rule },
-                  ]}
-                >
-                  <Text style={[typography.smallMedium, { color: colors.text }]}>
-                    Riwayat setor & tarik terbaru
-                  </Text>
-
-                  {entriesLoading ? (
-                    <Text style={[typography.meta, { color: colors.muted }]}>
-                      Memuat riwayat tabungan...
-                    </Text>
-                  ) : goalEntries.length === 0 ? (
-                    <Text style={[typography.meta, { color: colors.muted }]}>
-                      Belum ada riwayat setor atau tarik untuk target ini.
-                    </Text>
-                  ) : (
-                    <View style={styles.entriesList}>
-                      {goalEntries.slice(0, 10).map((entry) => {
-                        const isDeposit = entry.action === 'deposit';
-                        return (
-                          <View
-                            key={entry.id}
-                            testID={`savings-entry-row-${entry.id}`}
-                            style={[
-                              styles.entryRow,
-                              {
-                                backgroundColor: colors.ground,
-                                borderColor: colors.border,
-                              },
-                            ]}
-                          >
-                            <View style={styles.entryLeft}>
-                              <Text
-                                style={[
-                                  typography.smallMedium,
-                                  { color: colors.text },
-                                ]}
-                              >
-                                {isDeposit ? 'Setor' : 'Tarik'} ·{' '}
-                                {formatShortDateId(entry.entry_date)}
-                              </Text>
-                              <Text
-                                numberOfLines={1}
-                                style={[typography.meta, { color: colors.muted }]}
-                              >
-                                {entry.affect_main_balance === 1
-                                  ? 'Potong saldo utama'
-                                  : 'Terpisah'}
-                                {entry.note ? ` · ${entry.note}` : ''}
-                              </Text>
-                            </View>
-                            <Text
-                              style={[
-                                typography.amountRow,
-                                {
-                                  color: isDeposit
-                                    ? colors.positiveText
-                                    : colors.dangerText,
-                                },
-                              ]}
-                            >
-                              {isDeposit ? '+' : '-'}
-                              {formatRupiah(entry.amount)}
-                            </Text>
-                          </View>
-                        );
-                      })}
-                    </View>
-                  )}
-                </View>
-              ) : null}
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      <Modal
+      <SavingsEntryFormModal
         visible={entryModalVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={closeEntryModal}
-      >
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={styles.modalOverlay}
-        >
-          <Pressable style={styles.modalBackdrop} onPress={closeEntryModal} />
-          <View
-            testID="savings-entry-modal"
-            style={[
-              styles.modalCard,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
-          >
-            <View style={styles.modalHeader}>
-              <Text style={[typography.section, { color: colors.text }]}>
-                {entryAction === 'deposit'
-                  ? 'Setor ke tabungan'
-                  : 'Tarik dari tabungan'}
-              </Text>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Tutup modal transaksi tabungan"
-                testID="close-savings-entry-modal-btn"
-                onPress={closeEntryModal}
-                style={({ pressed }) => [
-                  styles.modalCloseBtn,
-                  {
-                    backgroundColor: pressed ? colors.raised : colors.surface,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <Feather name="x" size={18} color={colors.text} />
-              </Pressable>
-            </View>
-
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
-              contentContainerStyle={styles.modalScrollContent}
-            >
-              {entryGoal ? (
-                <View
-                  style={[
-                    styles.entryGoalSummary,
-                    {
-                      backgroundColor: colors.raised,
-                      borderColor: colors.border,
-                    },
-                  ]}
-                >
-                  <Text
-                    numberOfLines={1}
-                    style={[typography.bodyMedium, { color: colors.text }]}
-                  >
-                    {entryGoal.name}
-                  </Text>
-                  <Text style={[typography.small, { color: colors.muted }]}>
-                    Saldo saat ini:{' '}
-                    <Text style={[typography.amountRow, { color: colors.text }]}>
-                      {formatRupiah(entryGoal.current_amount)}
-                    </Text>
-                  </Text>
-                </View>
-              ) : null}
-
-              {entryModalError ? (
-                <View
-                  testID="savings-entry-modal-error"
-                  style={[
-                    styles.errorBanner,
-                    { backgroundColor: colors.dangerPillBg },
-                  ]}
-                >
-                  <Feather
-                    name="alert-circle"
-                    size={16}
-                    color={colors.dangerPillInk}
-                  />
-                  <Text
-                    style={[
-                      typography.smallMedium,
-                      styles.errorText,
-                      { color: colors.dangerPillInk },
-                    ]}
-                  >
-                    {entryModalError}
-                  </Text>
-                </View>
-              ) : null}
-
-              <NumericCurrencyInput
-                testID="savings-entry-amount-input"
-                label={
-                  entryAction === 'deposit' ? 'Nominal setor' : 'Nominal tarik'
-                }
-                value={entryAmount}
-                onChangeValue={(val) => {
-                  setEntryAmount(val);
-                  if (entryModalError) setEntryModalError('');
-                }}
-              />
-
-              <View
-                style={[
-                  styles.switchCard,
-                  {
-                    backgroundColor: colors.ground,
-                    borderColor: colors.border,
-                  },
-                ]}
-              >
-                <View style={styles.switchHeader}>
-                  <View style={styles.switchTextCol}>
-                    <Text
-                      style={[typography.smallMedium, { color: colors.text }]}
-                    >
-                      Pengaruhi Saldo Utama
-                    </Text>
-                    <Text style={[typography.meta, { color: colors.muted }]}>
-                      {entryAffectBalance
-                        ? 'Aktif: Setor mengurangi Saldo Utama dan Tarik menambahkannya kembali ke Saldo Utama.'
-                        : 'Nonaktif: Hanya memperbarui saldo target tabungan tanpa mengubah Saldo Utama.'}
-                    </Text>
-                  </View>
-                  <Switch
-                    testID="savings-entry-affect-switch"
-                    value={entryAffectBalance}
-                    onValueChange={setEntryAffectBalance}
-                    trackColor={{ false: colors.control, true: colors.primary }}
-                    thumbColor={
-                      entryAffectBalance ? colors.primaryText : colors.surface
-                    }
-                  />
-                </View>
-              </View>
-
-              <DatePickerField
-                label="Tanggal"
-                value={entryDate}
-                onChange={(val) => {
-                  setEntryDate(val);
-                  if (entryModalError) setEntryModalError('');
-                }}
-                testID="savings-entry-date-picker"
-              />
-
-              <View style={styles.fieldGroup}>
-                <Text style={[typography.smallMedium, { color: colors.text }]}>
-                  Catatan (opsional)
-                </Text>
-                <TextInput
-                  testID="savings-entry-note-input"
-                  value={entryNote}
-                  onChangeText={setEntryNote}
-                  placeholder="Contoh: Sisihan gaji bulan ini"
-                  placeholderTextColor={colors.faint}
-                  maxLength={200}
-                  style={[
-                    typography.body,
-                    styles.textInput,
-                    {
-                      backgroundColor: colors.ground,
-                      borderColor: colors.control,
-                      color: colors.text,
-                    },
-                  ]}
-                />
-              </View>
-
-              <Pressable
-                accessibilityRole="button"
-                testID="submit-savings-entry-btn"
-                disabled={submittingEntry}
-                onPress={handleSubmitEntry}
-                style={({ pressed }) => [
-                  styles.primaryBtnFull,
-                  {
-                    backgroundColor: colors.primary,
-                    opacity: pressed || submittingEntry ? 0.88 : 1,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    typography.bodyMedium,
-                    styles.primaryBtnText,
-                    { color: colors.primaryText },
-                  ]}
-                >
-                  {submittingEntry
-                    ? 'Menyimpan...'
-                    : entryAction === 'deposit'
-                    ? 'Simpan setoran'
-                    : 'Simpan penarikan'}
-                </Text>
-              </Pressable>
-            </ScrollView>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+        entryGoal={entryGoal}
+        entryAction={entryAction}
+        entryAmount={entryAmount}
+        entryAffectBalance={entryAffectBalance}
+        entryDate={entryDate}
+        entryNote={entryNote}
+        entryModalError={entryModalError}
+        submittingEntry={submittingEntry}
+        onClose={closeEntryModal}
+        onChangeAmount={(val) => {
+          setEntryAmount(val);
+          if (entryModalError) setEntryModalError('');
+        }}
+        onChangeAffectBalance={setEntryAffectBalance}
+        onChangeDate={(val) => {
+          setEntryDate(val);
+          if (entryModalError) setEntryModalError('');
+        }}
+        onChangeNote={setEntryNote}
+        onSubmit={handleSubmitEntry}
+      />
 
       <AppDialog
         visible={confirmDeleteGoal}
@@ -1332,165 +746,5 @@ const styles = StyleSheet.create({
   },
   goalList: {
     gap: spacing.space3,
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.45)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: spacing.space4,
-  },
-  modalBackdrop: {
-    ...StyleSheet.absoluteFill,
-  },
-  modalCard: {
-    width: '100%',
-    maxWidth: 480,
-    maxHeight: '90%',
-    borderWidth: 1,
-    borderRadius: radii.card,
-    padding: spacing.space5,
-    gap: spacing.space3,
-  },
-  modalHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.space2,
-  },
-  modalCloseBtn: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalScrollContent: {
-    gap: spacing.space4,
-    paddingBottom: spacing.space2,
-  },
-  errorBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.space2,
-    padding: spacing.space3,
-    borderRadius: radii.control,
-  },
-  errorText: {
-    flex: 1,
-  },
-  fieldGroup: {
-    gap: spacing.space2,
-  },
-  textInput: {
-    borderWidth: 1,
-    borderRadius: radii.control,
-    paddingHorizontal: spacing.space4,
-    paddingVertical: spacing.space3,
-    minHeight: metrics.secondaryButtonHeight,
-  },
-  modeSegment: {
-    flexDirection: 'row',
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    padding: 4,
-    gap: 4,
-  },
-  modeBtn: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: radii.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.space2,
-  },
-  modeBtnText: {
-    fontFamily: fontFamilies.semiBold,
-  },
-  triggerSwatch: {
-    width: 28,
-    height: 28,
-    borderRadius: radii.badge,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  colorSwatchInner: {
-    width: 20,
-    height: 20,
-    borderRadius: radii.badge,
-  },
-  modalActionRow: {
-    flexDirection: 'row',
-    gap: spacing.space2,
-    marginTop: spacing.space1,
-  },
-  deleteBtn: {
-    width: metrics.primaryButtonHeight,
-    height: metrics.primaryButtonHeight,
-    borderRadius: radii.button,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtn: {
-    flex: 1,
-    minHeight: metrics.primaryButtonHeight,
-    borderRadius: radii.button,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.space4,
-  },
-  primaryBtnFull: {
-    minHeight: metrics.primaryButtonHeight,
-    borderRadius: radii.button,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: spacing.space4,
-    marginTop: spacing.space1,
-  },
-  entriesSection: {
-    borderTopWidth: 1,
-    paddingTop: spacing.space3,
-    gap: spacing.space2,
-  },
-  entriesList: {
-    gap: spacing.space2,
-  },
-  entryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.space3,
-    borderWidth: 1,
-    borderRadius: radii.control,
-    paddingHorizontal: spacing.space3,
-    paddingVertical: spacing.space2,
-  },
-  entryLeft: {
-    flex: 1,
-    gap: 2,
-  },
-  entryGoalSummary: {
-    borderWidth: 1,
-    borderRadius: radii.control,
-    padding: spacing.space3,
-    gap: 2,
-  },
-  switchCard: {
-    borderWidth: 1,
-    borderRadius: radii.control,
-    padding: spacing.space3,
-  },
-  switchHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.space3,
-  },
-  switchTextCol: {
-    flex: 1,
-    gap: 2,
   },
 });
