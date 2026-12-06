@@ -14,6 +14,7 @@ import { Feather } from '@expo/vector-icons';
 import { useAppTheme } from '../../src/context/ThemeContext';
 import { getCategories } from '../../src/db/repositories/categoryRepo';
 import { getTransactions } from '../../src/db/repositories/transactionRepo';
+import { AppDialog } from '../../src/components/AppDialog';
 import { EmptyStateView } from '../../src/components/EmptyStateView';
 import { DropdownField } from '../../src/components/DropdownField';
 import { MonthSelectorBar } from '../../src/components/MonthSelectorBar';
@@ -50,13 +51,19 @@ export default function HistoryScreen() {
   const [categories, setCategories] = useState<CategoryWithCount[]>([]);
   const [transactions, setTransactions] = useState<TransactionWithCategory[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
+  const [dialogError, setDialogError] = useState<string>('');
 
   const loadCategories = useCallback(async () => {
     try {
       const list = await getCategories();
       setCategories(list);
-    } catch {
+    } catch (err) {
       setCategories([]);
+      setDialogError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat daftar kategori.'
+      );
     }
   }, []);
 
@@ -70,8 +77,13 @@ export default function HistoryScreen() {
         searchQuery: searchQuery.trim(),
       });
       setTransactions(list);
-    } catch {
+    } catch (err) {
       setTransactions([]);
+      setDialogError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat riwayat transaksi.'
+      );
     } finally {
       setLoading(false);
     }
@@ -291,6 +303,16 @@ export default function HistoryScreen() {
             </View>
           ) : undefined
         }
+      />
+
+      <AppDialog
+        visible={Boolean(dialogError)}
+        testID="history-error-dialog"
+        title="Gagal memuat riwayat"
+        message={dialogError}
+        icon="alert-circle"
+        tone="danger"
+        onConfirm={() => setDialogError('')}
       />
     </SafeAreaView>
   );

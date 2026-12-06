@@ -20,6 +20,7 @@ import {
   skipRecurringTransaction,
 } from '../../src/db/repositories/recurringRepo';
 import { getTransactions } from '../../src/db/repositories/transactionRepo';
+import { AppDialog } from '../../src/components/AppDialog';
 import { BalanceSummaryCard } from '../../src/components/BalanceSummaryCard';
 import { CategoryDonutChart } from '../../src/components/CategoryDonutChart';
 import { EmptyStateView } from '../../src/components/EmptyStateView';
@@ -65,6 +66,7 @@ export default function HomeScreen() {
   const [recentTransactions, setRecentTransactions] = useState<
     TransactionWithCategory[]
   >([]);
+  const [dialogError, setDialogError] = useState<string>('');
 
   const loadDashboardData = useCallback(async (targetMonth: string) => {
     try {
@@ -78,8 +80,12 @@ export default function HomeScreen() {
       setTrendPoints(trendData);
       setRecentTransactions(txList);
       setDueRecurring(dueList);
-    } catch {
-      // Keep existing state if query fails
+    } catch (err) {
+      setDialogError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat ringkasan keuangan dari penyimpanan.'
+      );
     }
   }, []);
 
@@ -101,8 +107,12 @@ export default function HomeScreen() {
     try {
       await confirmRecurringTransaction(item.id);
       await loadDashboardData(monthYear);
-    } catch {
-      // Keep existing state if confirmation fails
+    } catch (err) {
+      setDialogError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal mencatat transaksi berulang.'
+      );
     } finally {
       setProcessingRecurringId(null);
     }
@@ -115,8 +125,12 @@ export default function HomeScreen() {
     try {
       await skipRecurringTransaction(item.id);
       await loadDashboardData(monthYear);
-    } catch {
-      // Keep existing state if skip fails
+    } catch (err) {
+      setDialogError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal melewati jadwal transaksi berulang.'
+      );
     } finally {
       setProcessingRecurringId(null);
     }
@@ -331,6 +345,16 @@ export default function HomeScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <AppDialog
+        visible={Boolean(dialogError)}
+        testID="home-error-dialog"
+        title="Terjadi kendala"
+        message={dialogError}
+        icon="alert-circle"
+        tone="danger"
+        onConfirm={() => setDialogError('')}
+      />
     </SafeAreaView>
   );
 }

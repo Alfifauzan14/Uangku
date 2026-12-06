@@ -48,6 +48,7 @@ export default function BudgetScreen() {
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [confirmDelete, setConfirmDelete] = useState<boolean>(false);
+  const [loadError, setLoadError] = useState<string>('');
 
   const loadData = useCallback(async (targetMonth: string) => {
     try {
@@ -57,8 +58,13 @@ export default function BudgetScreen() {
       ]);
       setBudgetItems(budgets);
       setExpenseCategories(categories);
-    } catch {
+    } catch (err) {
       setBudgetItems([]);
+      setLoadError(
+        err instanceof Error
+          ? err.message
+          : 'Gagal memuat data anggaran dari penyimpanan.'
+      );
     }
   }, []);
 
@@ -642,6 +648,16 @@ export default function BudgetScreen() {
         confirmLoading={submitting}
         onCancel={() => setConfirmDelete(false)}
         onConfirm={handleDelete}
+      />
+
+      <AppDialog
+        visible={Boolean(loadError)}
+        testID="budget-load-error-dialog"
+        title="Gagal memuat anggaran"
+        message={loadError}
+        icon="alert-circle"
+        tone="danger"
+        onConfirm={() => setLoadError('')}
       />
     </SafeAreaView>
   );

@@ -3,6 +3,7 @@ import {
   ActivityIndicator,
   Animated,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -139,18 +140,50 @@ export default function RootLayout() {
     Manrope_600SemiBold,
   });
   const [dbReady, setDbReady] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [minSplashDone, setMinSplashDone] = useState(false);
 
-  useEffect(() => {
+  const initDatabase = React.useCallback(() => {
+    setDbError(null);
     getDatabase()
       .then(() => setDbReady(true))
-      .catch(() => setDbReady(true));
+      .catch((err) => {
+        setDbError(
+          err instanceof Error
+            ? err.message
+            : 'Gagal membuka penyimpanan data perangkat.'
+        );
+      });
   }, []);
+
+  useEffect(() => {
+    initDatabase();
+  }, [initDatabase]);
 
   useEffect(() => {
     const timer = setTimeout(() => setMinSplashDone(true), 700);
     return () => clearTimeout(timer);
   }, []);
+
+  if (dbError) {
+    return (
+      <View style={styles.loadingContainer}>
+        <Text style={[styles.splashTitle, { color: '#121413' }]}>
+          Gagal memuat data
+        </Text>
+        <Text style={[styles.splashSubtitle, { color: '#555C57', textAlign: 'center', paddingHorizontal: 24 }]}>
+          {dbError}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          onPress={initDatabase}
+          style={styles.retryButton}
+        >
+          <Text style={styles.retryButtonText}>Coba lagi</Text>
+        </Pressable>
+      </View>
+    );
+  }
 
   const appReady = (fontsLoaded || fontError) && dbReady;
 
@@ -204,5 +237,17 @@ const styles = StyleSheet.create({
   },
   splashSpinner: {
     marginTop: 14,
+  },
+  retryButton: {
+    marginTop: 16,
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#C5F02E',
+  },
+  retryButtonText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#121413',
   },
 });
