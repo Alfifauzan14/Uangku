@@ -144,7 +144,7 @@ export default function SettingsScreen() {
     }
   };
 
-  const THEME_OPTIONS: Array<{ key: ThemeMode; label: string; icon: keyof typeof Feather.glyphMap }> = [
+  const THEME_OPTIONS: { key: ThemeMode; label: string; icon: keyof typeof Feather.glyphMap }[] = [
     { key: 'light', label: 'Terang', icon: 'sun' },
     { key: 'dark', label: 'Gelap', icon: 'moon' },
     { key: 'system', label: 'Sistem', icon: 'smartphone' },

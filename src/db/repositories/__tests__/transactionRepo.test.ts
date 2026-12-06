@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTransaction, deleteTransaction } from '../transactionRepo';
 
-const mockDb = {
+const mockDb = vi.hoisted(() => ({
   runAsync: vi.fn(),
   getFirstAsync: vi.fn(),
   getAllAsync: vi.fn(),
-};
+}));
 
 vi.mock('../../client', () => ({
   getDatabase: vi.fn(async () => mockDb),
@@ -13,12 +14,18 @@ vi.mock('../../client', () => ({
 vi.mock('../categoryRepo', () => ({
   getCategoryById: vi.fn(async (id: number) =>
     id === 1
-      ? { id: 1, name: 'Makan', type: 'expense', icon: 'utensils', color: 'lime', is_default: 0, created_at: '' }
+      ? {
+          id: 1,
+          name: 'Makan',
+          type: 'expense',
+          icon: 'utensils',
+          color: 'lime',
+          is_default: 0,
+          created_at: '',
+        }
       : null
   ),
 }));
-
-import { createTransaction, deleteTransaction } from '../transactionRepo';
 
 describe('transactionRepo', () => {
   beforeEach(() => {

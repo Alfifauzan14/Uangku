@@ -1,6 +1,19 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  clearPinLockout,
+  deleteStoredPin,
+  getFailedAttempts,
+  getRemainingLockoutMs,
+  hasStoredPin,
+  MAX_FAILED_ATTEMPTS,
+  migrateLegacyPin,
+  registerFailedPinAttempt,
+  setStoredPin,
+  verifyRecoveryCode,
+  verifyStoredPin,
+} from '../pinSecurity';
 
-const store = new Map<string, string>();
+const store = vi.hoisted(() => new Map<string, string>());
 
 vi.mock('react-native', () => ({
   Platform: { OS: 'android' },
@@ -22,20 +35,6 @@ vi.mock('expo-local-authentication', () => ({
   authenticateAsync: vi.fn(async () => ({ success: false })),
 }));
 
-import {
-  clearPinLockout,
-  deleteStoredPin,
-  getFailedAttempts,
-  getRemainingLockoutMs,
-  hasStoredPin,
-  MAX_FAILED_ATTEMPTS,
-  migrateLegacyPin,
-  registerFailedPinAttempt,
-  setStoredPin,
-  verifyRecoveryCode,
-  verifyStoredPin,
-} from '../pinSecurity';
-
 describe('pinSecurity', () => {
   beforeEach(() => {
     store.clear();
@@ -48,7 +47,6 @@ describe('pinSecurity', () => {
     expect(recoveryCode).toMatch(/^[A-Z2-9]{4}-[A-Z2-9]{4}$/);
     expect(await hasStoredPin()).toBe(true);
 
-    // Stored hash must not equal plaintext PIN
     const storedValues = Array.from(store.values());
     expect(storedValues).not.toContain('123456');
 

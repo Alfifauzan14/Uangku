@@ -134,6 +134,7 @@ function AppSplash() {
 }
 
 export default function RootLayout() {
+  const isDark = useColorScheme() === 'dark';
   const [fontsLoaded, fontError] = useFonts({
     Manrope_400Regular,
     Manrope_500Medium,
@@ -166,12 +167,20 @@ export default function RootLayout() {
   }, []);
 
   if (dbError) {
+    const background = isDark ? '#0C0E0D' : '#F6F7F4';
+    const textColor = isDark ? '#F7F9F7' : '#121413';
+    const mutedColor = isDark ? '#A4ACA6' : '#555C57';
     return (
-      <View style={styles.loadingContainer}>
-        <Text style={[styles.splashTitle, { color: '#121413' }]}>
+      <View style={[styles.loadingContainer, { backgroundColor: background }]}>
+        <Text style={[styles.splashTitle, { color: textColor }]}>
           Gagal memuat data
         </Text>
-        <Text style={[styles.splashSubtitle, { color: '#555C57', textAlign: 'center', paddingHorizontal: 24 }]}>
+        <Text
+          style={[
+            styles.splashSubtitle,
+            { color: mutedColor, textAlign: 'center', paddingHorizontal: 24 },
+          ]}
+        >
           {dbError}
         </Text>
         <Pressable
