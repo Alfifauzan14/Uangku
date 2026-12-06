@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import {
   isSystemDialogActive,
@@ -186,7 +186,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   };
 
-  const unlockWithBiometric = async (): Promise<boolean> => {
+  const unlockWithBiometric = useCallback(async (): Promise<boolean> => {
     if (!isBiometricEnabled) return false;
     const success = await runWithoutAutoLock(() => authenticateWithBiometric());
     if (success) {
@@ -194,7 +194,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
       return true;
     }
     return false;
-  };
+  }, [isBiometricEnabled]);
 
   const setupPin = async (newPin: string): Promise<string> => {
     const recoveryCode = await setStoredPin(newPin);
@@ -239,11 +239,11 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     setIsBiometricEnabled(enabled);
   };
 
-  const lockApp = () => {
+  const lockApp = useCallback(() => {
     if (isPinSet) {
       setIsLocked(true);
     }
-  };
+  }, [isPinSet]);
 
   const value = useMemo<LockContextValue>(
     () => ({
@@ -262,7 +262,16 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
       toggleBiometric,
       lockApp,
     }),
-    [isPinSet, pinLength, isLocked, isBiometricSupported, isBiometricEnabled, loading]
+    [
+      isPinSet,
+      pinLength,
+      isLocked,
+      isBiometricSupported,
+      isBiometricEnabled,
+      loading,
+      unlockWithBiometric,
+      lockApp,
+    ]
   );
 
   return <LockContext.Provider value={value}>{children}</LockContext.Provider>;

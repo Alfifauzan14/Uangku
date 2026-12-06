@@ -1,0 +1,9 @@
+node_modules
+android
+.expo
+dist
+web-build
+backup-penting
+*.apk
+test-results
+playwright-report
