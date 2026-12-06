@@ -78,11 +78,37 @@ if ($gradleProps -notmatch 'android\.enableShrinkResourcesInReleaseBuilds=true')
 }
 Set-Content -Path $GradlePropertiesPath -Value $gradleProps -Encoding UTF8
 
+$AppJsonPath = Join-Path $ProjectRoot "app.json"
+$AppBuildGradlePath = Join-Path $AndroidDir "app\build.gradle"
+if ((Test-Path $AppJsonPath) -and (Test-Path $AppBuildGradlePath)) {
+    $appConfig = Get-Content $AppJsonPath -Raw | ConvertFrom-Json
+    $targetVersionName = $appConfig.expo.version
+    $targetVersionCode = $appConfig.expo.android.versionCode
+    if ($targetVersionName -and $targetVersionCode) {
+        $appGradle = (Get-Content $AppBuildGradlePath -Raw) -replace '^\uFEFF', ''
+        $appGradle = $appGradle -replace 'versionCode\s+\d+', "versionCode $targetVersionCode"
+        $appGradle = $appGradle -replace 'versionName\s+"[^"]+"', "versionName `"$targetVersionName`""
+        [System.IO.File]::WriteAllText($AppBuildGradlePath, $appGradle, (New-Object System.Text.UTF8Encoding $false))
+        Write-Host "[3.5/5] Sinkronisasi versi ke android/app/build.gradle: v$targetVersionName (versionCode $targetVersionCode)"
+    }
+}
+
 Write-Host "[4/5] Membangun release APK yang ditandatangani..."
-Push-Location $AndroidDir
-.\gradlew.bat assembleRelease --no-daemon --max-workers=2
-$gradleExit = $LASTEXITCODE
-Pop-Location
+$ShortJunction = "C:\u"
+if (Test-Path $ShortJunction) {
+    cmd /c rmdir "$ShortJunction" | Out-Null
+}
+cmd /c mklink /J "$ShortJunction" "$ProjectRoot" | Out-Null
+try {
+    Push-Location "$ShortJunction\android"
+    .\gradlew.bat assembleRelease --no-daemon --no-build-cache --max-workers=1
+    $gradleExit = $LASTEXITCODE
+    Pop-Location
+} finally {
+    if (Test-Path $ShortJunction) {
+        cmd /c rmdir "$ShortJunction" | Out-Null
+    }
+}
 if ($gradleExit -ne 0) {
     throw "Gradle assembleRelease gagal dengan exit code $gradleExit."
 }
