@@ -1,4 +1,9 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState, type AppStateStatus } from 'react-native';
+import {
+  isSystemDialogActive,
+  runWithoutAutoLock,
+} from '../utils/systemDialogGuard';
 import {
   authenticateWithBiometric,
   clearPinLockout,
@@ -53,6 +58,32 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   const [isBiometricSupported, setIsBiometricSupported] = useState<boolean>(false);
   const [isBiometricEnabled, setIsBiometricEnabled] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
+  const isPinSetRef = useRef<boolean>(false);
+  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+
+  useEffect(() => {
+    isPinSetRef.current = isPinSet;
+  }, [isPinSet]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const prevState = appStateRef.current;
+      appStateRef.current = nextState;
+
+      if (
+        prevState !== 'background' &&
+        nextState === 'background' &&
+        isPinSetRef.current &&
+        !isSystemDialogActive()
+      ) {
+        setIsLocked(true);
+      }
+    });
+
+    return () => {
+      subscription.remove();
+    };
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -157,7 +188,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
 
   const unlockWithBiometric = async (): Promise<boolean> => {
     if (!isBiometricEnabled) return false;
-    const success = await authenticateWithBiometric();
+    const success = await runWithoutAutoLock(() => authenticateWithBiometric());
     if (success) {
       setIsLocked(false);
       return true;
@@ -199,7 +230,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
 
   const toggleBiometric = async (enabled: boolean): Promise<void> => {
     if (enabled) {
-      const auth = await authenticateWithBiometric();
+      const auth = await runWithoutAutoLock(() => authenticateWithBiometric());
       if (!auth) {
         throw new Error('Verifikasi biometrik gagal.');
       }

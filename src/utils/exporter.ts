@@ -6,6 +6,7 @@ import { getMonthlySummary } from '../db/repositories/reportRepo';
 import { getTransactions } from '../db/repositories/transactionRepo';
 import { formatRupiah } from './currency';
 import { formatFullDateId, formatMonthYearLabel } from './date';
+import { runWithoutAutoLock } from './systemDialogGuard';
 
 function escapeHtml(str: string): string {
   return str
@@ -68,11 +69,13 @@ export async function exportMonthlyReportCsv(monthYear: string): Promise<string>
   const fileUri = file.uri;
 
   if (await isAvailableAsync()) {
-    await shareAsync(fileUri, {
-      mimeType: 'text/csv',
-      dialogTitle: `Ekspor Laporan CSV - ${label}`,
-      UTI: 'public.comma-separated-values-text',
-    });
+    await runWithoutAutoLock(() =>
+      shareAsync(fileUri, {
+        mimeType: 'text/csv',
+        dialogTitle: `Ekspor Laporan CSV - ${label}`,
+        UTI: 'public.comma-separated-values-text',
+      })
+    );
   }
 
   return fileUri;
@@ -267,17 +270,19 @@ export async function exportMonthlyReportPdf(monthYear: string): Promise<string>
   `;
 
   if (Platform.OS === 'web') {
-    await Print.printAsync({ html });
+    await runWithoutAutoLock(() => Print.printAsync({ html }));
     return 'print-dialog';
   }
 
   const { uri } = await Print.printToFileAsync({ html });
   if (await isAvailableAsync()) {
-    await shareAsync(uri, {
-      UTI: '.pdf',
-      mimeType: 'application/pdf',
-      dialogTitle: `Ekspor Laporan PDF - ${label}`,
-    });
+    await runWithoutAutoLock(() =>
+      shareAsync(uri, {
+        UTI: '.pdf',
+        mimeType: 'application/pdf',
+        dialogTitle: `Ekspor Laporan PDF - ${label}`,
+      })
+    );
   }
 
   return uri;
