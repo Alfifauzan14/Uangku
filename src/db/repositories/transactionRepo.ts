@@ -1,6 +1,7 @@
 import { getDatabase } from '../client';
 import { isValidDateString, isValidMonthYear } from '../../utils/date';
 import { getCategoryById } from './categoryRepo';
+import { normalizeNote } from '../../utils/text';
 import type {
   NewTransactionInput,
   TransactionFilter,
@@ -125,10 +126,7 @@ async function validateTransactionPayload(
     throw new Error('Format tanggal transaksi tidak valid (YYYY-MM-DD).');
   }
 
-  const trimmedNote = (input.note ?? '').trim();
-  if (trimmedNote.length > 200) {
-    throw new Error('Catatan maksimal 200 karakter.');
-  }
+  const trimmedNote = normalizeNote(input.note);
 
   return {
     type: input.type,

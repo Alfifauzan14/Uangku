@@ -1,6 +1,7 @@
 import { getDatabase } from '../client';
 import { CATEGORY_COLOR_KEYS } from '../../theme/colors';
 import { getTodayDateString, isValidDateString } from '../../utils/date';
+import { normalizeNote } from '../../utils/text';
 import type {
   CategoryColorKey,
   NewSavingsEntryInput,
@@ -249,10 +250,7 @@ export async function addSavingsEntry(input: NewSavingsEntryInput): Promise<Savi
     throw new Error('Format tanggal transaksi tabungan tidak valid (YYYY-MM-DD).');
   }
 
-  const trimmedNote = (input.note ?? '').trim();
-  if (trimmedNote.length > 200) {
-    throw new Error('Catatan maksimal 200 karakter.');
-  }
+  const trimmedNote = normalizeNote(input.note);
 
   const affectMainBalance = input.affect_main_balance ? 1 : 0;
   const nextAmount =

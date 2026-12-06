@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, type AppStateStatus } from 'react-native';
+import { AppState } from 'react-native';
 import {
   isSystemDialogActive,
   runWithoutAutoLock,
@@ -59,7 +59,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   const [isBiometricEnabled, setIsBiometricEnabled] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(true);
   const isPinSetRef = useRef<boolean>(false);
-  const appStateRef = useRef<AppStateStatus>(AppState.currentState);
+  const appStateRef = useRef<string>(AppState.currentState ?? 'active');
 
   useEffect(() => {
     isPinSetRef.current = isPinSet;

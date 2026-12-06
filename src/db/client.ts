@@ -1,10 +1,7 @@
 import { Platform } from 'react-native';
 import type * as SQLiteTypes from 'expo-sqlite';
 import { migrateDbIfNeeded } from './migrations';
-import {
-  createWebSQLiteDatabase,
-  type SQLiteCompatibleDatabase,
-} from './webAdapter';
+import type { SQLiteCompatibleDatabase } from './webAdapter';
 
 const DB_NAME = 'uangku.db';
 
@@ -14,6 +11,8 @@ export function getDatabase(): Promise<SQLiteCompatibleDatabase> {
   if (!dbPromise) {
     dbPromise = (async () => {
       if (Platform.OS === 'web') {
+        // eslint-disable-next-line @typescript-eslint/no-require-imports
+        const { createWebSQLiteDatabase } = require('./webAdapter') as typeof import('./webAdapter');
         const webDb = createWebSQLiteDatabase();
         await migrateDbIfNeeded(
           webDb as unknown as SQLiteTypes.SQLiteDatabase

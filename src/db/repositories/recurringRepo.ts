@@ -5,6 +5,7 @@ import {
   isValidDateString,
 } from '../../utils/date';
 import { getCategoryById } from './categoryRepo';
+import { normalizeNote } from '../../utils/text';
 import type {
   NewRecurringInput,
   RecurringFrequency,
@@ -92,10 +93,7 @@ async function validateRecurringPayload(input: {
     throw new Error('Format tanggal jadwal tidak valid (YYYY-MM-DD).');
   }
 
-  const trimmedNote = (input.note ?? '').trim();
-  if (trimmedNote.length > 200) {
-    throw new Error('Catatan maksimal 200 karakter.');
-  }
+  const trimmedNote = normalizeNote(input.note);
 
   return {
     title: trimmedTitle,
