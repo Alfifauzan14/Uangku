@@ -9,6 +9,7 @@ import {
   type ThemePalette,
 } from '../theme/colors';
 import { getThemeModeSetting, setThemeModeSetting } from '../db/repositories/settingsRepo';
+import { syncNativeThemeMode } from '../utils/nativeTheme';
 import type { CategoryColorKey, ThemeMode } from '../types/models';
 
 interface ThemeContextValue {
@@ -52,6 +53,10 @@ export function ThemeProvider({
     };
   }, [initialThemeMode]);
 
+  useEffect(() => {
+    syncNativeThemeMode(themeMode);
+  }, [themeMode]);
+
   const isDark = useMemo(() => {
     if (themeMode === 'dark') {
       return true;
@@ -67,6 +72,7 @@ export function ThemeProvider({
 
   const setThemeMode = async (mode: ThemeMode) => {
     setThemeModeState(mode);
+    syncNativeThemeMode(mode);
     try {
       await setThemeModeSetting(mode);
     } catch {

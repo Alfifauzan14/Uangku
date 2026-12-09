@@ -39,7 +39,7 @@
         "expo-splash-screen",
         {
           "image": "./assets/images/uangku-splash.png",
-          "imageWidth": 180,
+          "imageWidth": 144,
           "resizeMode": "contain",
           "backgroundColor": "#F6F7F4",
           "dark": {

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -93,6 +94,9 @@ export default function RootLayout() {
   const [initialThemeMode, setInitialThemeMode] = useState<ThemeMode | null>(
     null
   );
+  const [nativeSplashHidden, setNativeSplashHidden] = useState(
+    Platform.OS === 'web'
+  );
   const splashHiddenRef = useRef(false);
 
   const hideNativeSplash = useCallback(() => {
@@ -100,7 +104,11 @@ export default function RootLayout() {
       return;
     }
     splashHiddenRef.current = true;
-    void SplashScreen.hideAsync().catch(() => {});
+    void SplashScreen.hideAsync()
+      .catch(() => {})
+      .finally(() => {
+        setNativeSplashHidden(true);
+      });
   }, []);
 
   const initApp = useCallback(() => {
@@ -194,7 +202,7 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ThemeProvider initialThemeMode={initialThemeMode}>
           <LockProvider>
-            <AppEntranceView>
+            <AppEntranceView startAnimation={nativeSplashHidden}>
               <RootNavigator />
             </AppEntranceView>
           </LockProvider>

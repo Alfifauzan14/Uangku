@@ -17,6 +17,7 @@ import { useAppTheme } from '../context/ThemeContext';
 export interface AppEntranceViewProps {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
+  startAnimation?: boolean;
 }
 
 const USE_NATIVE_DRIVER = Platform.OS !== 'web';
@@ -34,15 +35,23 @@ function isWebReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-export function AppEntranceView({ children, style }: AppEntranceViewProps) {
+export function AppEntranceView({
+  children,
+  style,
+  startAnimation = true,
+}: AppEntranceViewProps) {
   const { isDark, colors } = useAppTheme();
-  const [overlayVisible, setOverlayVisible] = useState(() => !isWebReducedMotion());
+  const [overlayVisible, setOverlayVisible] = useState(
+    () => !isWebReducedMotion()
+  );
   const overlayOpacity = useRef(new Animated.Value(1)).current;
-  const logoOpacity = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(0.9)).current;
+  const logoOpacity = useRef(new Animated.Value(0.7)).current;
+  const logoScale = useRef(new Animated.Value(0.86)).current;
+  const textOpacity = useRef(new Animated.Value(0)).current;
+  const textTranslateY = useRef(new Animated.Value(12)).current;
 
   useEffect(() => {
-    if (!overlayVisible) {
+    if (!overlayVisible || !startAnimation) {
       return;
     }
 
@@ -52,23 +61,49 @@ export function AppEntranceView({ children, style }: AppEntranceViewProps) {
       Animated.parallel([
         Animated.timing(logoOpacity, {
           toValue: 1,
-          duration: 280,
+          duration: 320,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
         Animated.timing(logoScale, {
           toValue: 1,
-          duration: 320,
+          duration: 460,
           easing: Easing.out(Easing.cubic),
           useNativeDriver: USE_NATIVE_DRIVER,
         }),
+        Animated.sequence([
+          Animated.delay(80),
+          Animated.parallel([
+            Animated.timing(textOpacity, {
+              toValue: 1,
+              duration: 400,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
+            Animated.timing(textTranslateY, {
+              toValue: 0,
+              duration: 400,
+              easing: Easing.out(Easing.cubic),
+              useNativeDriver: USE_NATIVE_DRIVER,
+            }),
+          ]),
+        ]),
       ]),
-      Animated.timing(overlayOpacity, {
-        toValue: 0,
-        duration: 260,
-        easing: Easing.out(Easing.cubic),
-        useNativeDriver: USE_NATIVE_DRIVER,
-      }),
+      Animated.delay(520),
+      Animated.parallel([
+        Animated.timing(overlayOpacity, {
+          toValue: 0,
+          duration: 360,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+        Animated.timing(logoScale, {
+          toValue: 1.05,
+          duration: 360,
+          easing: Easing.inOut(Easing.cubic),
+          useNativeDriver: USE_NATIVE_DRIVER,
+        }),
+      ]),
     ]);
 
     entranceAnimation.start(({ finished }) => {
@@ -90,7 +125,15 @@ export function AppEntranceView({ children, style }: AppEntranceViewProps) {
       mounted = false;
       entranceAnimation.stop();
     };
-  }, [logoOpacity, logoScale, overlayOpacity, overlayVisible]);
+  }, [
+    logoOpacity,
+    logoScale,
+    overlayOpacity,
+    overlayVisible,
+    startAnimation,
+    textOpacity,
+    textTranslateY,
+  ]);
 
   const backgroundColor = isDark ? '#0C0E0D' : '#F6F7F4';
 
@@ -99,6 +142,7 @@ export function AppEntranceView({ children, style }: AppEntranceViewProps) {
       {children}
       {overlayVisible ? (
         <Animated.View
+          testID="app-entrance-overlay"
           pointerEvents="none"
           accessibilityElementsHidden
           importantForAccessibility="no-hide-descendants"
@@ -108,26 +152,36 @@ export function AppEntranceView({ children, style }: AppEntranceViewProps) {
             { backgroundColor, opacity: overlayOpacity },
           ]}
         >
-          <Animated.View
-            style={[
-              styles.brandGroup,
-              {
+          <View style={styles.brandGroup}>
+            <Animated.View
+              testID="app-entrance-logo"
+              style={{
                 opacity: logoOpacity,
                 transform: [{ scale: logoScale }],
-              },
-            ]}
-          >
-            <Image
-              source={SPLASH_LOGO}
-              style={styles.logoImage}
-              resizeMode="contain"
-              accessibilityIgnoresInvertColors
-            />
-            <Text style={[styles.title, { color: colors.text }]}>Uangku</Text>
-            <Text style={[styles.subtitle, { color: colors.muted }]}>
-              Catatan keuangan pribadi
-            </Text>
-          </Animated.View>
+              }}
+            >
+              <Image
+                source={SPLASH_LOGO}
+                style={styles.logoImage}
+                resizeMode="contain"
+                accessibilityIgnoresInvertColors
+              />
+            </Animated.View>
+            <Animated.View
+              style={[
+                styles.textGroup,
+                {
+                  opacity: textOpacity,
+                  transform: [{ translateY: textTranslateY }],
+                },
+              ]}
+            >
+              <Text style={[styles.title, { color: colors.text }]}>Uangku</Text>
+              <Text style={[styles.subtitle, { color: colors.muted }]}>
+                Catatan keuangan pribadi
+              </Text>
+            </Animated.View>
+          </View>
         </Animated.View>
       ) : null}
     </View>
@@ -146,13 +200,15 @@ const styles = StyleSheet.create({
   brandGroup: {
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
+    gap: 10,
   },
   logoImage: {
-    width: 88,
-    height: 88,
-    borderRadius: 24,
-    marginBottom: 8,
+    width: 96,
+    height: 96,
+  },
+  textGroup: {
+    alignItems: 'center',
+    gap: 4,
   },
   title: {
     fontSize: 26,
