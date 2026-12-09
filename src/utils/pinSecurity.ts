@@ -212,7 +212,7 @@ function sha256Hex(input: string): string {
 /* Hashing helpers                                                            */
 /* -------------------------------------------------------------------------- */
 
-function randomHex(byteLength: number): string {
+function randomBytes(byteLength: number): Uint8Array {
   const bytes = new Uint8Array(byteLength);
   const cryptoObject =
     typeof globalThis !== 'undefined'
@@ -227,7 +227,11 @@ function randomHex(byteLength: number): string {
     }
   }
 
-  return Array.from(bytes)
+  return bytes;
+}
+
+function randomHex(byteLength: number): string {
+  return Array.from(randomBytes(byteLength))
     .map((byte) => byte.toString(16).padStart(2, '0'))
     .join('');
 }
@@ -256,11 +260,9 @@ export function formatRecoveryCode(code: string): string {
 }
 
 function generateRecoveryCode(): string {
-  const raw = Array.from({ length: RECOVERY_LENGTH })
-    .map(() => {
-      const index = Math.floor(Math.random() * RECOVERY_ALPHABET.length);
-      return RECOVERY_ALPHABET[index];
-    })
+  const bytes = randomBytes(RECOVERY_LENGTH);
+  const raw = Array.from(bytes)
+    .map((byte) => RECOVERY_ALPHABET[byte % RECOVERY_ALPHABET.length])
     .join('');
   return formatRecoveryCode(raw);
 }

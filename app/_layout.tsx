@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Pressable,
   StyleSheet,
@@ -32,6 +32,16 @@ function RootNavigator() {
   const { colors, isDark } = useAppTheme();
   const { isLocked, loading: lockLoading } = useAppLock();
 
+  const screenOptions = useMemo(
+    () => ({
+      headerStyle: { backgroundColor: colors.ground },
+      headerTintColor: colors.text,
+      headerShadowVisible: false,
+      contentStyle: { backgroundColor: colors.ground },
+    }),
+    [colors.ground, colors.text]
+  );
+
   if (isLocked && !lockLoading) {
     return <LockScreen />;
   }
@@ -39,14 +49,7 @@ function RootNavigator() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Stack
-        screenOptions={{
-          headerStyle: { backgroundColor: colors.ground },
-          headerTintColor: colors.text,
-          headerShadowVisible: false,
-          contentStyle: { backgroundColor: colors.ground },
-        }}
-      >
+      <Stack screenOptions={screenOptions}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen
           name="transaction/form"

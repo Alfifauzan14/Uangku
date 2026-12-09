@@ -14,7 +14,7 @@ interface TransactionRowItemProps {
   showDivider?: boolean;
 }
 
-export function TransactionRowItem({
+export const TransactionRowItem = React.memo(function TransactionRowItem({
   transaction,
   onPress,
   showDivider = false,
@@ -83,7 +83,7 @@ export function TransactionRowItem({
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   row: {

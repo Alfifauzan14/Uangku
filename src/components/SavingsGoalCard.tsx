@@ -15,7 +15,7 @@ export interface SavingsGoalCardProps {
   onEdit: (goal: SavingsGoal) => void;
 }
 
-export function SavingsGoalCard({
+export const SavingsGoalCard = React.memo(function SavingsGoalCard({
   goal,
   onDeposit,
   onWithdraw,
@@ -228,7 +228,7 @@ export function SavingsGoalCard({
       </View>
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {

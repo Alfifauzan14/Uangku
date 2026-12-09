@@ -8,8 +8,8 @@ import { formatRupiah } from './currency';
 import { formatFullDateId, formatMonthYearLabel } from './date';
 import { runWithoutAutoLock } from './systemDialogGuard';
 
-function escapeHtml(str: string): string {
-  return str
+export function escapeHtml(str: string): string {
+  return String(str ?? '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')
@@ -17,8 +17,11 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-function escapeCsvCell(value: string): string {
-  const neutralized = /^[=+\-@]/.test(value) ? `'${value}` : value;
+export function escapeCsvCell(value: string): string {
+  const safeValue = String(value ?? '');
+  const neutralized = /^[\s\t\r\n]*[=+\-@]|^[\t\r\n]/.test(safeValue)
+    ? `'${safeValue}`
+    : safeValue;
   return `"${neutralized.replace(/"/g, '""')}"`;
 }
 
@@ -54,17 +57,20 @@ export async function exportMonthlyReportCsv(monthYear: string): Promise<string>
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
-      link.setAttribute('href', url);
-      link.setAttribute('download', fileName);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
+      try {
+        link.setAttribute('href', url);
+        link.setAttribute('download', fileName);
+        document.body.appendChild(link);
+        link.click();
+      } finally {
+        link.remove();
+        URL.revokeObjectURL(url);
+      }
     }
     return fileName;
   }
 
-  const file = new File(Paths.document, fileName);
+  const file = new File(Paths.cache, fileName);
   await file.write(csvContent);
   const fileUri = file.uri;
 

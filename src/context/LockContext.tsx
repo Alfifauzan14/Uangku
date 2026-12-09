@@ -60,6 +60,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState<boolean>(true);
   const isPinSetRef = useRef<boolean>(false);
   const appStateRef = useRef<string>(AppState.currentState ?? 'active');
+  const verifyingRef = useRef<boolean>(false);
 
   useEffect(() => {
     isPinSetRef.current = isPinSet;
@@ -96,6 +97,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
         const bioEnabled = hasPin && bioSupport ? await getBiometricEnabled() : false;
 
         if (mounted) {
+          isPinSetRef.current = hasPin;
           setIsPinSet(hasPin);
           setPinLength(storedPinLength);
           setIsLocked(hasPin);
@@ -113,83 +115,100 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const unlockWithPin = async (inputPin: string): Promise<UnlockResult> => {
-    const remainingLockout = await getRemainingLockoutMs();
-    if (remainingLockout > 0) {
-      return {
-        success: false,
-        message: `Terlalu banyak percobaan. Coba lagi dalam ${formatRemaining(
-          remainingLockout
-        )}.`,
-      };
+    if (verifyingRef.current) {
+      return { success: false };
     }
+    verifyingRef.current = true;
+    try {
+      const remainingLockout = await getRemainingLockoutMs();
+      if (remainingLockout > 0) {
+        return {
+          success: false,
+          message: `Terlalu banyak percobaan. Coba lagi dalam ${formatRemaining(
+            remainingLockout
+          )}.`,
+        };
+      }
 
-    const valid = await verifyStoredPin(inputPin);
-    if (valid) {
-      await clearPinLockout();
-      setIsLocked(false);
-      return { success: true };
-    }
+      const valid = await verifyStoredPin(inputPin);
+      if (valid) {
+        await clearPinLockout();
+        setIsLocked(false);
+        return { success: true };
+      }
 
-    const lockout = await registerFailedPinAttempt();
-    if (lockout.lockedUntil > Date.now()) {
-      return {
-        success: false,
-        message: `PIN salah. Kunci sementara aktif ${formatRemaining(
-          lockout.lockedUntil - Date.now()
-        )}.`,
-      };
-    }
-
-    const remainingAttempts = Math.max(
-      0,
-      MAX_FAILED_ATTEMPTS - lockout.failedAttempts
-    );
-    return {
-      success: false,
-      message: `PIN salah. Sisa percobaan ${remainingAttempts}.`,
-    };
-  };
-
-  const unlockWithRecoveryCode = async (code: string): Promise<UnlockResult> => {
-    const remainingLockout = await getRemainingLockoutMs();
-    if (remainingLockout > 0) {
-      return {
-        success: false,
-        message: `Terlalu banyak percobaan. Coba lagi dalam ${formatRemaining(
-          remainingLockout
-        )}.`,
-      };
-    }
-
-    const valid = await verifyRecoveryCode(code);
-    if (!valid) {
       const lockout = await registerFailedPinAttempt();
       if (lockout.lockedUntil > Date.now()) {
         return {
           success: false,
-          message: `Kode pemulihan salah. Kunci sementara aktif ${formatRemaining(
+          message: `PIN salah. Kunci sementara aktif ${formatRemaining(
             lockout.lockedUntil - Date.now()
           )}.`,
         };
       }
+
       const remainingAttempts = Math.max(
         0,
         MAX_FAILED_ATTEMPTS - lockout.failedAttempts
       );
       return {
         success: false,
-        message: `Kode pemulihan salah. Sisa percobaan ${remainingAttempts}.`,
+        message: `PIN salah. Sisa percobaan ${remainingAttempts}.`,
       };
+    } finally {
+      verifyingRef.current = false;
     }
-    await clearPinLockout();
-    setIsLocked(false);
-    return { success: true };
+  };
+
+  const unlockWithRecoveryCode = async (code: string): Promise<UnlockResult> => {
+    if (verifyingRef.current) {
+      return { success: false };
+    }
+    verifyingRef.current = true;
+    try {
+      const remainingLockout = await getRemainingLockoutMs();
+      if (remainingLockout > 0) {
+        return {
+          success: false,
+          message: `Terlalu banyak percobaan. Coba lagi dalam ${formatRemaining(
+            remainingLockout
+          )}.`,
+        };
+      }
+
+      const valid = await verifyRecoveryCode(code);
+      if (!valid) {
+        const lockout = await registerFailedPinAttempt();
+        if (lockout.lockedUntil > Date.now()) {
+          return {
+            success: false,
+            message: `Kode pemulihan salah. Kunci sementara aktif ${formatRemaining(
+              lockout.lockedUntil - Date.now()
+            )}.`,
+          };
+        }
+        const remainingAttempts = Math.max(
+          0,
+          MAX_FAILED_ATTEMPTS - lockout.failedAttempts
+        );
+        return {
+          success: false,
+          message: `Kode pemulihan salah. Sisa percobaan ${remainingAttempts}.`,
+        };
+      }
+      await clearPinLockout();
+      setIsLocked(false);
+      return { success: true };
+    } finally {
+      verifyingRef.current = false;
+    }
   };
 
   const unlockWithBiometric = useCallback(async (): Promise<boolean> => {
     if (!isBiometricEnabled) return false;
     const success = await runWithoutAutoLock(() => authenticateWithBiometric());
     if (success) {
+      await clearPinLockout();
       setIsLocked(false);
       return true;
     }
@@ -198,6 +217,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
 
   const setupPin = async (newPin: string): Promise<string> => {
     const recoveryCode = await setStoredPin(newPin);
+    isPinSetRef.current = true;
     setIsPinSet(true);
     setPinLength(6);
     setIsLocked(false);
@@ -211,6 +231,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     const validOldPin = await verifyStoredPin(oldPin);
     if (!validOldPin) return null;
     const recoveryCode = await setStoredPin(newPin);
+    isPinSetRef.current = true;
     setIsPinSet(true);
     setPinLength(6);
     setIsLocked(false);
@@ -221,6 +242,7 @@ export function LockProvider({ children }: { children: React.ReactNode }) {
     const validPin = await verifyStoredPin(currentPin);
     if (!validPin) return false;
     await deleteStoredPin();
+    isPinSetRef.current = false;
     setIsPinSet(false);
     setPinLength(6);
     setIsLocked(false);

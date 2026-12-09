@@ -1,6 +1,7 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -35,6 +36,8 @@ const TYPE_OPTIONS = [
   { key: 'expense', label: 'Pengeluaran', testID: 'filter-type-expense' },
   { key: 'income', label: 'Pemasukan', testID: 'filter-type-income' },
 ];
+
+const keyExtractor = (item: TransactionWithCategory) => String(item.id);
 
 export default function HistoryScreen() {
   const { colors } = useAppTheme();
@@ -96,10 +99,42 @@ export default function HistoryScreen() {
     }, [loadCategories, loadTransactionData])
   );
 
-  const filteredCategories =
-    selectedType === 'all'
-      ? categories
-      : categories.filter((c) => c.type === selectedType);
+  const filteredCategories = useMemo(
+    () =>
+      selectedType === 'all'
+        ? categories
+        : categories.filter((c) => c.type === selectedType),
+    [categories, selectedType]
+  );
+
+  const handleTransactionPress = useCallback(
+    (tx: TransactionWithCategory) => {
+      router.push(`/transaction/${tx.id}`);
+    },
+    [router]
+  );
+
+  const renderTransactionItem = useCallback(
+    ({ item }: { item: TransactionWithCategory }) => (
+      <View
+        testID={`history-item-${item.id}`}
+        style={[
+          styles.itemWrapper,
+          {
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
+          },
+        ]}
+      >
+        <TransactionRowItem
+          transaction={item}
+          showDivider={false}
+          onPress={handleTransactionPress}
+        />
+      </View>
+    ),
+    [colors.border, colors.surface, handleTransactionPress]
+  );
 
   const handleTypeSelect = (type: FilterType) => {
     setSelectedType(type);
@@ -260,27 +295,14 @@ export default function HistoryScreen() {
       <FlatList
         testID="history-transaction-list"
         data={transactions}
-        keyExtractor={(item) => String(item.id)}
+        keyExtractor={keyExtractor}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
-        renderItem={({ item }) => (
-          <View
-            testID={`history-item-${item.id}`}
-            style={[
-              styles.itemWrapper,
-              {
-                backgroundColor: colors.surface,
-                borderColor: colors.border,
-              },
-            ]}
-          >
-            <TransactionRowItem
-              transaction={item}
-              showDivider={false}
-              onPress={(tx) => router.push(`/transaction/${tx.id}`)}
-            />
-          </View>
-        )}
+        initialNumToRender={12}
+        maxToRenderPerBatch={10}
+        windowSize={7}
+        removeClippedSubviews={Platform.OS === 'android'}
+        renderItem={renderTransactionItem}
         ListEmptyComponent={
           !loading ? (
             <View style={styles.emptyContainer}>

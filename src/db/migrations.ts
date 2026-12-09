@@ -1,6 +1,6 @@
 import type { SQLiteDatabase } from 'expo-sqlite';
 
-export const DATABASE_VERSION = 2;
+export const DATABASE_VERSION = 3;
 
 const V2_TABLES_AND_INDEXES_DDL = `
 CREATE TABLE IF NOT EXISTS savings_goals (
@@ -75,6 +75,17 @@ CREATE INDEX IF NOT EXISTS idx_recurring_active_due
     ON recurring_transactions(is_active, next_due_date);
 `;
 
+const V3_PERF_INDEXES_DDL = `
+CREATE INDEX IF NOT EXISTS idx_transactions_month_date
+    ON transactions(substr(transaction_date, 1, 7), transaction_date DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_transactions_type_month
+    ON transactions(type, substr(transaction_date, 1, 7), category_id);
+
+CREATE INDEX IF NOT EXISTS idx_recurring_category_id
+    ON recurring_transactions(category_id);
+`;
+
 export const INITIAL_SCHEMA_DDL = `
 PRAGMA journal_mode = WAL;
 PRAGMA foreign_keys = ON;
@@ -140,6 +151,7 @@ CREATE INDEX IF NOT EXISTS idx_budgets_month_year
     ON budgets(month_year, category_id);
 
 ${V2_TABLES_AND_INDEXES_DDL}
+${V3_PERF_INDEXES_DDL}
 
 INSERT OR IGNORE INTO app_settings (key, value) VALUES
     ('theme_mode', 'system'),
@@ -166,8 +178,15 @@ export async function migrateDbIfNeeded(db: SQLiteDatabase): Promise<void> {
   if (currentVersion < 1) {
     await db.execAsync(INITIAL_SCHEMA_DDL);
     await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
-  } else if (currentVersion < 2) {
-    await db.execAsync(V1_TO_V2_MIGRATION_DDL);
-    await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
+  } else {
+    if (currentVersion < 2) {
+      await db.execAsync(V1_TO_V2_MIGRATION_DDL);
+    }
+    if (currentVersion < 3) {
+      await db.execAsync(V3_PERF_INDEXES_DDL);
+    }
+    if (currentVersion < DATABASE_VERSION) {
+      await db.execAsync(`PRAGMA user_version = ${DATABASE_VERSION};`);
+    }
   }
 }

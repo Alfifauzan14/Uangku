@@ -97,4 +97,14 @@ describe('pinSecurity', () => {
     expect(await hasStoredPin()).toBe(false);
     expect(await verifyStoredPin('654321')).toBe(false);
   });
+
+  it('uses CSPRNG (crypto.getRandomValues) for salts and recovery code when available', async () => {
+    const spy = vi.spyOn(globalThis.crypto, 'getRandomValues');
+    try {
+      await setStoredPin('987654');
+      expect(spy).toHaveBeenCalledTimes(3); // pinSalt, recoveryCode, recoverySalt
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });

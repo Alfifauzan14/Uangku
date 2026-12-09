@@ -12,7 +12,10 @@ interface BudgetProgressCardProps {
   onPress?: (item: BudgetStatusItem) => void;
 }
 
-export function BudgetProgressCard({ item, onPress }: BudgetProgressCardProps) {
+export const BudgetProgressCard = React.memo(function BudgetProgressCard({
+  item,
+  onPress,
+}: BudgetProgressCardProps) {
   const { colors, categoryHues } = useAppTheme();
   const hue = categoryHues[item.color_key] ?? categoryHues.cobalt;
 
@@ -171,7 +174,7 @@ export function BudgetProgressCard({ item, onPress }: BudgetProgressCardProps) {
       </View>
     </Pressable>
   );
-}
+});
 
 const styles = StyleSheet.create({
   card: {
