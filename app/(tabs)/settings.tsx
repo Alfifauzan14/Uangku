@@ -383,7 +383,7 @@ export default function SettingsScreen() {
                   Tentang Uangku
                 </Text>
                 <Text style={[typography.meta, { color: colors.muted }]}>
-                  Versi 1.0.1 (100% Offline Aplikasi Mobile Mandiri)
+                  Versi 1.0.2 (100% Offline Aplikasi Mobile Mandiri)
                 </Text>
               </View>
             </View>

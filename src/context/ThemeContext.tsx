@@ -21,11 +21,22 @@ interface ThemeContextValue {
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
+export function ThemeProvider({
+  children,
+  initialThemeMode,
+}: {
+  children: React.ReactNode;
+  initialThemeMode?: ThemeMode;
+}) {
   const systemScheme = useColorScheme();
-  const [themeMode, setThemeModeState] = useState<ThemeMode>('system');
+  const [themeMode, setThemeModeState] = useState<ThemeMode>(
+    initialThemeMode ?? 'system'
+  );
 
   useEffect(() => {
+    if (initialThemeMode !== undefined) {
+      return;
+    }
     let mounted = true;
     getThemeModeSetting()
       .then((savedMode) => {
@@ -39,7 +50,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [initialThemeMode]);
 
   const isDark = useMemo(() => {
     if (themeMode === 'dark') {

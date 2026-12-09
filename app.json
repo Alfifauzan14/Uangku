@@ -2,7 +2,7 @@
   "expo": {
     "name": "Uangku",
     "slug": "uangku",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/images/uangku-icon.png",
     "scheme": "uangku",
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "com.uangku.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/uangku-icon.png",
         "backgroundColor": "#121413"
@@ -41,7 +41,11 @@
           "image": "./assets/images/uangku-splash.png",
           "imageWidth": 180,
           "resizeMode": "contain",
-          "backgroundColor": "#121413"
+          "backgroundColor": "#F6F7F4",
+          "dark": {
+            "image": "./assets/images/uangku-splash.png",
+            "backgroundColor": "#0C0E0D"
+          }
         }
       ],
       [

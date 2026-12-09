@@ -1,8 +1,5 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
-  Animated,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -10,6 +7,7 @@ import {
   useColorScheme,
 } from 'react-native';
 import { Stack } from 'expo-router';
+import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import {
   useFonts,
@@ -22,7 +20,13 @@ import { LockProvider, useAppLock } from '../src/context/LockContext';
 import { ThemeProvider, useAppTheme } from '../src/context/ThemeContext';
 import { AppEntranceView } from '../src/components/AppEntranceView';
 import { getDatabase } from '../src/db/client';
+import { getThemeModeSetting } from '../src/db/repositories/settingsRepo';
+import type { ThemeMode } from '../src/types/models';
 import LockScreen from './lock';
+
+void SplashScreen.preventAutoHideAsync().catch(() => {
+  // Ignore when native splash screen is unavailable on web or dev reload
+});
 
 function RootNavigator() {
   const { colors, isDark } = useAppTheme();
@@ -74,67 +78,8 @@ function RootNavigator() {
   );
 }
 
-function AppSplash() {
-  const isDark = useColorScheme() === 'dark';
-  const pulse = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    const loop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 850,
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.timing(pulse, {
-          toValue: 0,
-          duration: 850,
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-      ])
-    );
-    loop.start();
-    return () => loop.stop();
-  }, [pulse]);
-
-  const scale = pulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 1.06],
-  });
-  const opacity = pulse.interpolate({
-    inputRange: [0, 1],
-    outputRange: [0.9, 1],
-  });
-
-  const background = isDark ? '#0C0E0D' : '#F6F7F4';
-  const textColor = isDark ? '#F7F9F7' : '#121413';
-  const mutedColor = isDark ? '#A4ACA6' : '#555C57';
-
-  return (
-    <View style={[styles.loadingContainer, { backgroundColor: background }]}>
-      <Animated.View
-        style={[
-          styles.splashLogo,
-          { transform: [{ scale }], opacity },
-        ]}
-      >
-        <Text style={styles.splashLogoMark}>U</Text>
-      </Animated.View>
-      <Text style={[styles.splashTitle, { color: textColor }]}>Uangku</Text>
-      <Text style={[styles.splashSubtitle, { color: mutedColor }]}>
-        Catatan keuangan pribadi
-      </Text>
-      <ActivityIndicator
-        size="small"
-        color={isDark ? '#C5F02E' : '#4A7C10'}
-        style={styles.splashSpinner}
-      />
-    </View>
-  );
-}
-
 export default function RootLayout() {
-  const isDark = useColorScheme() === 'dark';
+  const systemScheme = useColorScheme();
   const [fontsLoaded, fontError] = useFonts({
     Manrope_400Regular,
     Manrope_500Medium,
@@ -142,42 +87,74 @@ export default function RootLayout() {
   });
   const [dbReady, setDbReady] = useState(false);
   const [dbError, setDbError] = useState<string | null>(null);
-  const [minSplashDone, setMinSplashDone] = useState(false);
+  const [initialThemeMode, setInitialThemeMode] = useState<ThemeMode | null>(
+    null
+  );
+  const splashHiddenRef = useRef(false);
 
-  const initDatabase = React.useCallback(() => {
+  const hideNativeSplash = useCallback(() => {
+    if (splashHiddenRef.current) {
+      return;
+    }
+    splashHiddenRef.current = true;
+    void SplashScreen.hideAsync().catch(() => {});
+  }, []);
+
+  const initApp = useCallback(() => {
+    let cancelled = false;
     setDbError(null);
-    getDatabase()
-      .then(() => setDbReady(true))
+    Promise.all([
+      getDatabase(),
+      getThemeModeSetting().catch(() => 'system' as ThemeMode),
+    ])
+      .then(([, savedThemeMode]) => {
+        if (cancelled) {
+          return;
+        }
+        setInitialThemeMode(savedThemeMode);
+        setDbReady(true);
+      })
       .catch((err) => {
+        if (cancelled) {
+          return;
+        }
         setDbError(
           err instanceof Error
             ? err.message
             : 'Gagal membuka penyimpanan data perangkat.'
         );
       });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  useEffect(() => {
-    initDatabase();
-  }, [initDatabase]);
+  useEffect(() => initApp(), [initApp]);
 
-  useEffect(() => {
-    const timer = setTimeout(() => setMinSplashDone(true), 700);
-    return () => clearTimeout(timer);
-  }, []);
+  const resolvedThemeMode = initialThemeMode ?? 'system';
+  const isDark =
+    resolvedThemeMode === 'dark'
+      ? true
+      : resolvedThemeMode === 'light'
+        ? false
+        : systemScheme === 'dark';
+  const rootBackground = isDark ? '#0C0E0D' : '#F6F7F4';
 
   if (dbError) {
-    const background = isDark ? '#0C0E0D' : '#F6F7F4';
     const textColor = isDark ? '#F7F9F7' : '#121413';
     const mutedColor = isDark ? '#A4ACA6' : '#555C57';
     return (
-      <View style={[styles.loadingContainer, { backgroundColor: background }]}>
-        <Text style={[styles.splashTitle, { color: textColor }]}>
+      <View
+        key="app-error"
+        onLayout={hideNativeSplash}
+        style={[styles.errorContainer, { backgroundColor: rootBackground }]}
+      >
+        <Text style={[styles.errorTitle, { color: textColor }]}>
           Gagal memuat data
         </Text>
         <Text
           style={[
-            styles.splashSubtitle,
+            styles.errorSubtitle,
             { color: mutedColor, textAlign: 'center', paddingHorizontal: 24 },
           ]}
         >
@@ -185,7 +162,7 @@ export default function RootLayout() {
         </Text>
         <Pressable
           accessibilityRole="button"
-          onPress={initDatabase}
+          onPress={initApp}
           style={styles.retryButton}
         >
           <Text style={styles.retryButtonText}>Coba lagi</Text>
@@ -194,58 +171,54 @@ export default function RootLayout() {
     );
   }
 
-  const appReady = (fontsLoaded || fontError) && dbReady;
+  const appReady =
+    (fontsLoaded || Boolean(fontError)) && dbReady && initialThemeMode !== null;
 
-  if (!appReady || !minSplashDone) {
-    return <AppSplash />;
+  if (!appReady) {
+    return (
+      <View
+        style={[styles.rootContainer, { backgroundColor: rootBackground }]}
+      />
+    );
   }
 
   return (
-    <SafeAreaProvider>
-      <ThemeProvider>
-        <LockProvider>
-          <AppEntranceView>
-            <RootNavigator />
-          </AppEntranceView>
-        </LockProvider>
-      </ThemeProvider>
-    </SafeAreaProvider>
+    <View
+      key="app-root"
+      onLayout={hideNativeSplash}
+      style={[styles.rootContainer, { backgroundColor: rootBackground }]}
+    >
+      <SafeAreaProvider>
+        <ThemeProvider initialThemeMode={initialThemeMode}>
+          <LockProvider>
+            <AppEntranceView>
+              <RootNavigator />
+            </AppEntranceView>
+          </LockProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  loadingContainer: {
+  rootContainer: {
+    flex: 1,
+  },
+  errorContainer: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  splashLogo: {
-    width: 84,
-    height: 84,
-    borderRadius: 26,
-    backgroundColor: '#C5F02E',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  splashLogoMark: {
-    fontSize: 44,
-    fontWeight: '700',
-    color: '#121413',
-    lineHeight: 50,
-  },
-  splashTitle: {
+  errorTitle: {
     fontSize: 26,
     fontWeight: '700',
     letterSpacing: -0.5,
   },
-  splashSubtitle: {
+  errorSubtitle: {
     fontSize: 14,
     fontWeight: '500',
-  },
-  splashSpinner: {
-    marginTop: 14,
   },
   retryButton: {
     marginTop: 16,
